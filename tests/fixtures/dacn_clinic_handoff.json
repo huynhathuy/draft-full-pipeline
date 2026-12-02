@@ -1,0 +1,1153 @@
+{
+  "format": "dacn-quantum-handoff",
+  "schema_version": "1.0",
+  "source": {
+    "repository": "https://github.com/XuanSang2005/DACN_new",
+    "handoff_id": "clinic__2026-12-01T00-00-00-000Z__rev0__304b818b",
+    "case_id": "clinic",
+    "run_id": "2026-12-01T00-00-00-000Z",
+    "model_revision": 0,
+    "run_model_origin": "LLM_PROPOSAL",
+    "inference_status": "FRESH_LLM_RUN",
+    "review_id": "V1",
+    "review_decision": "accept",
+    "review_comment": "ok",
+    "exported_at": "2026-12-01T01:00:00.000Z",
+    "delivery": "SHARED_FOLDER"
+  },
+  "provenance": {
+    "requirements": "SOURCE_REQUIREMENT",
+    "workflows": "LLM_PROPOSAL",
+    "components": "LLM_PROPOSAL",
+    "mapping": "LLM_PROPOSAL",
+    "interactions": "LLM_PROPOSAL",
+    "characteristics": "LLM_PROPOSAL",
+    "handoff": "DETERMINISTIC_TRANSFORMATION",
+    "review_decision": "HUMAN_DECISION",
+    "advisory_llm_review": "NOT_RUN"
+  },
+  "advisory_review": null,
+  "artifacts": {
+    "input": {
+      "schema_version": "1.0.0",
+      "title": "Hệ thống đặt lịch phòng khám",
+      "context": "Hệ thống phòng khám phục vụ bệnh nhân và nhân viên phòng khám. Phạm vi: Đặt lịch; Hủy lịch; Xem dữ liệu trong phạm vi quyền.",
+      "actors": [
+        "Bệnh nhân",
+        "Nhân viên phòng khám"
+      ],
+      "functional_requirements": [
+        {
+          "id": "R1",
+          "text": "Hai người đặt cùng một slot thì tối đa một người được xác nhận.",
+          "acceptance_criteria": [
+            "Tối đa một lịch được xác nhận cho một slot.",
+            "Phản hồi xung đột chỉ rõ slot."
+          ],
+          "title": "Không đặt trùng slot",
+          "priority": null
+        },
+        {
+          "id": "R2",
+          "text": "Hủy lịch lưu lý do, người thực hiện, thời gian và giải phóng slot.",
+          "acceptance_criteria": [
+            "Ghi lịch sử hủy đầy đủ.",
+            "Trạng thái lịch và slot được cập nhật nhất quán."
+          ],
+          "title": "Hủy lịch có lịch sử",
+          "priority": null
+        }
+      ],
+      "non_functional_requirements": [
+        {
+          "id": "R3",
+          "text": "Server p95 không quá 2 giây với 50 người dùng trong 30 phút.",
+          "acceptance_criteria": [
+            "Đo phía server, percentile 95.",
+            "50 người dùng; thời gian 30 phút."
+          ],
+          "title": "p95 ≤ 2 giây",
+          "priority": null
+        },
+        {
+          "id": "R4",
+          "text": "Bệnh nhân chỉ xem hồ sơ của mình; nhân viên chỉ xem dữ liệu phòng khám mình.",
+          "acceptance_criteria": [
+            "Chặn truy cập khác chủ sở hữu.",
+            "Chặn truy cập chéo phòng khám."
+          ],
+          "title": "Đúng người, đúng phòng khám",
+          "priority": null
+        }
+      ],
+      "constraints": [
+        {
+          "id": "R5",
+          "text": "App và database chạy local; dữ liệu lịch hẹn không gửi ra ngoài.",
+          "acceptance_criteria": [
+            "App và database triển khai trong môi trường local.",
+            "Không có luồng gửi dữ liệu lịch hẹn ra ngoài."
+          ],
+          "title": "Triển khai local",
+          "priority": "must"
+        }
+      ],
+      "design_preferences": {
+        "metric_priorities": [
+          "response_time_p95",
+          "sustainable_throughput",
+          "cpu_utilisation",
+          "scaling_gain"
+        ]
+      },
+      "operating_conditions": {
+        "critical_scenarios": "Đặt lịch; Hủy lịch; Xem dữ liệu trong phạm vi quyền",
+        "expected_load": null,
+        "peak_load": "Điều kiện kiểm thử R3: 50 người dùng đồng thời trong 30 phút; chưa biết tải đỉnh khi vận hành.",
+        "data_volume": null,
+        "growth": null,
+        "resource_budget": null
+      },
+      "project_details": {
+        "scope_exclusions": null,
+        "external_systems": null,
+        "data_context": null
+      }
+    },
+    "workflows": {
+      "operations": [
+        {
+          "id": "OP1",
+          "name": "Xác nhận đặt lịch cho một slot",
+          "actors": [
+            "Bệnh nhân"
+          ],
+          "sources": [
+            {
+              "requirementId": "R1",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R1",
+              "criterionIndex": 0
+            },
+            {
+              "requirementId": "R1",
+              "criterionIndex": 1
+            }
+          ],
+          "reads": [
+            "D1"
+          ],
+          "writes": [
+            "D2",
+            "D1"
+          ],
+          "ruleIds": [
+            "BR1",
+            "BR2"
+          ],
+          "workflowIds": [
+            "W1"
+          ],
+          "basis": "explicit"
+        },
+        {
+          "id": "OP2",
+          "name": "Hủy lịch hẹn",
+          "actors": [
+            "Bệnh nhân"
+          ],
+          "sources": [
+            {
+              "requirementId": "R2",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R2",
+              "criterionIndex": 0
+            },
+            {
+              "requirementId": "R2",
+              "criterionIndex": 1
+            }
+          ],
+          "reads": [
+            "D2"
+          ],
+          "writes": [
+            "D2",
+            "D1",
+            "D3"
+          ],
+          "ruleIds": [
+            "BR3",
+            "BR4",
+            "BR5",
+            "BR6"
+          ],
+          "workflowIds": [
+            "W2"
+          ],
+          "basis": "explicit"
+        },
+        {
+          "id": "OP3",
+          "name": "Bệnh nhân xem hồ sơ của mình",
+          "actors": [
+            "Bệnh nhân"
+          ],
+          "sources": [
+            {
+              "requirementId": "R4",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R4",
+              "criterionIndex": 0
+            }
+          ],
+          "reads": [
+            "D4"
+          ],
+          "writes": [],
+          "ruleIds": [
+            "BR7"
+          ],
+          "workflowIds": [
+            "W3"
+          ],
+          "basis": "explicit"
+        },
+        {
+          "id": "OP4",
+          "name": "Nhân viên xem dữ liệu của phòng khám mình",
+          "actors": [
+            "Nhân viên phòng khám"
+          ],
+          "sources": [
+            {
+              "requirementId": "R4",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R4",
+              "criterionIndex": 1
+            }
+          ],
+          "reads": [
+            "D5"
+          ],
+          "writes": [],
+          "ruleIds": [
+            "BR8"
+          ],
+          "workflowIds": [
+            "W3"
+          ],
+          "basis": "explicit"
+        }
+      ],
+      "data": [
+        {
+          "id": "D1",
+          "name": "Slot",
+          "readBy": [
+            "OP1"
+          ],
+          "writtenBy": [
+            "OP1",
+            "OP2"
+          ]
+        },
+        {
+          "id": "D2",
+          "name": "Lịch hẹn",
+          "readBy": [
+            "OP2"
+          ],
+          "writtenBy": [
+            "OP1",
+            "OP2"
+          ]
+        },
+        {
+          "id": "D3",
+          "name": "Lịch sử hủy",
+          "readBy": [],
+          "writtenBy": [
+            "OP2"
+          ]
+        },
+        {
+          "id": "D4",
+          "name": "Hồ sơ bệnh nhân",
+          "readBy": [
+            "OP3"
+          ],
+          "writtenBy": []
+        },
+        {
+          "id": "D5",
+          "name": "Dữ liệu phòng khám",
+          "readBy": [
+            "OP4"
+          ],
+          "writtenBy": []
+        }
+      ],
+      "rules": [
+        {
+          "id": "BR1",
+          "text": "Tối đa một lịch được xác nhận cho một slot.",
+          "operationIds": [
+            "OP1"
+          ]
+        },
+        {
+          "id": "BR2",
+          "text": "Phản hồi xung đột chỉ rõ slot.",
+          "operationIds": [
+            "OP1"
+          ]
+        },
+        {
+          "id": "BR3",
+          "text": "Chỉ bệnh nhân được hủy lịch hẹn của chính mình; nhân viên phòng khám không được hủy lịch.",
+          "operationIds": [
+            "OP2"
+          ]
+        },
+        {
+          "id": "BR4",
+          "text": "Hủy lịch lưu lý do, người thực hiện và thời gian.",
+          "operationIds": [
+            "OP2"
+          ]
+        },
+        {
+          "id": "BR5",
+          "text": "Hủy lịch giải phóng slot.",
+          "operationIds": [
+            "OP2"
+          ]
+        },
+        {
+          "id": "BR6",
+          "text": "Trạng thái lịch và slot được cập nhật nhất quán.",
+          "operationIds": [
+            "OP2"
+          ]
+        },
+        {
+          "id": "BR7",
+          "text": "Bệnh nhân chỉ xem hồ sơ của mình.",
+          "operationIds": [
+            "OP3"
+          ]
+        },
+        {
+          "id": "BR8",
+          "text": "Nhân viên chỉ xem dữ liệu phòng khám mình.",
+          "operationIds": [
+            "OP4"
+          ]
+        }
+      ],
+      "workflows": [
+        {
+          "id": "W1",
+          "name": "Đặt lịch",
+          "operationIds": [
+            "OP1"
+          ],
+          "steps": [
+            "Nhận yêu cầu đặt lịch cho một slot.",
+            "Kiểm tra slot đã có lịch được xác nhận hay chưa.",
+            "Xác nhận lịch khi slot chưa có lịch được xác nhận."
+          ],
+          "conditions": [
+            "Một slot có tối đa một lịch được xác nhận."
+          ],
+          "exceptions": [
+            "Slot đã có lịch được xác nhận: không xác nhận lịch mới và trả phản hồi xung đột chỉ rõ slot."
+          ],
+          "sources": [
+            {
+              "requirementId": "R1",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R1",
+              "criterionIndex": 0
+            },
+            {
+              "requirementId": "R1",
+              "criterionIndex": 1
+            }
+          ]
+        },
+        {
+          "id": "W2",
+          "name": "Hủy lịch",
+          "operationIds": [
+            "OP2"
+          ],
+          "steps": [
+            "Bệnh nhân hủy lịch hẹn của chính mình.",
+            "Lưu lý do, người thực hiện và thời gian hủy.",
+            "Giải phóng slot; trạng thái lịch và slot được cập nhật nhất quán."
+          ],
+          "conditions": [
+            "Người hủy là bệnh nhân và lịch hẹn là của chính bệnh nhân đó."
+          ],
+          "exceptions": [],
+          "sources": [
+            {
+              "requirementId": "R2",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R2",
+              "criterionIndex": 0
+            },
+            {
+              "requirementId": "R2",
+              "criterionIndex": 1
+            }
+          ]
+        },
+        {
+          "id": "W3",
+          "name": "Xem dữ liệu trong phạm vi quyền",
+          "operationIds": [
+            "OP3",
+            "OP4"
+          ],
+          "steps": [
+            "Bệnh nhân xem hồ sơ của mình.",
+            "Nhân viên phòng khám xem dữ liệu của phòng khám mình."
+          ],
+          "conditions": [
+            "Bệnh nhân chỉ xem hồ sơ của mình.",
+            "Nhân viên chỉ xem dữ liệu phòng khám mình."
+          ],
+          "exceptions": [
+            "Truy cập khác chủ sở hữu bị chặn.",
+            "Truy cập chéo phòng khám bị chặn."
+          ],
+          "sources": [
+            {
+              "requirementId": "R4",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R4",
+              "criterionIndex": 0
+            },
+            {
+              "requirementId": "R4",
+              "criterionIndex": 1
+            }
+          ]
+        }
+      ]
+    },
+    "model": {
+      "revision": 0,
+      "stopped": "no_issues",
+      "openIssueIds": [],
+      "components": [
+        {
+          "id": "C1",
+          "name": "Quản lý lịch hẹn",
+          "kind": "component",
+          "purpose": "Điều phối vòng đời lịch hẹn và trạng thái slot khi đặt và hủy lịch.",
+          "responsibilities": [
+            {
+              "id": "C1.R1",
+              "text": "Xác nhận đặt lịch sao cho mỗi slot có tối đa một lịch được xác nhận.",
+              "sourceRequirementIds": [
+                "R1"
+              ],
+              "basis": "explicit"
+            },
+            {
+              "id": "C1.R2",
+              "text": "Trả phản hồi xung đột chỉ rõ slot khi slot đã có lịch được xác nhận.",
+              "sourceRequirementIds": [
+                "R1"
+              ],
+              "basis": "explicit"
+            },
+            {
+              "id": "C1.R3",
+              "text": "Hủy lịch và ghi lại lý do, người thực hiện và thời gian hủy.",
+              "sourceRequirementIds": [
+                "R2"
+              ],
+              "basis": "explicit"
+            },
+            {
+              "id": "C1.R4",
+              "text": "Giải phóng slot khi hủy lịch và giữ trạng thái lịch và slot nhất quán.",
+              "sourceRequirementIds": [
+                "R2"
+              ],
+              "basis": "explicit"
+            }
+          ],
+          "boundaryRationale": "Đặt lịch và hủy lịch cùng thay đổi vòng đời lịch hẹn và trạng thái slot, nên gom vào một component để việc điều phối giữa chúng tường minh."
+        },
+        {
+          "id": "C2",
+          "name": "Kiểm soát truy cập",
+          "kind": "component",
+          "purpose": "Quyết định một người có được xem một dữ liệu hay không theo chủ sở hữu và phòng khám.",
+          "responsibilities": [
+            {
+              "id": "C2.R1",
+              "text": "Chặn bệnh nhân xem hồ sơ không phải của mình.",
+              "sourceRequirementIds": [
+                "R4"
+              ],
+              "basis": "explicit"
+            },
+            {
+              "id": "C2.R2",
+              "text": "Chặn nhân viên xem dữ liệu của phòng khám khác.",
+              "sourceRequirementIds": [
+                "R4"
+              ],
+              "basis": "explicit"
+            },
+            {
+              "id": "C2.R3",
+              "text": "Xác định người yêu cầu là ai, có vai trò gì và thuộc phòng khám nào.",
+              "sourceRequirementIds": [
+                "R4"
+              ],
+              "basis": "inferred"
+            }
+          ],
+          "boundaryRationale": "Quy tắc quyền áp dụng cho mọi thao tác xem dữ liệu, nên tách riêng để không lặp lại trong từng component nghiệp vụ."
+        },
+        {
+          "id": "C3",
+          "name": "Tra cứu dữ liệu",
+          "kind": "component",
+          "purpose": "Cho bệnh nhân và nhân viên xem dữ liệu trong phạm vi quyền của họ.",
+          "responsibilities": [
+            {
+              "id": "C3.R1",
+              "text": "Cho bệnh nhân xem hồ sơ của chính mình.",
+              "sourceRequirementIds": [
+                "R4"
+              ],
+              "basis": "explicit"
+            },
+            {
+              "id": "C3.R2",
+              "text": "Cho nhân viên xem dữ liệu của phòng khám mình.",
+              "sourceRequirementIds": [
+                "R4"
+              ],
+              "basis": "explicit"
+            }
+          ],
+          "boundaryRationale": "Thao tác xem không thay đổi trạng thái lịch hẹn hay slot, nên tách khỏi Quản lý lịch hẹn."
+        }
+      ],
+      "relationships": [
+        {
+          "id": "REL1",
+          "from": "C3",
+          "to": "C2",
+          "capability": "kiểm tra quyền xem dữ liệu",
+          "sourceRequirementIds": [
+            "R4"
+          ],
+          "basis": "inferred",
+          "rationale": "R4 yêu cầu chặn truy cập sai chủ sở hữu và chéo phòng khám; việc để Tra cứu dữ liệu gọi một component quyền riêng là lựa chọn thiết kế."
+        },
+        {
+          "id": "REL2",
+          "from": "C1",
+          "to": "C2",
+          "capability": "xác định người thực hiện thao tác",
+          "sourceRequirementIds": [
+            "R2"
+          ],
+          "basis": "inferred",
+          "rationale": "R2 yêu cầu ghi người thực hiện khi hủy lịch, nên Quản lý lịch hẹn cần biết danh tính người yêu cầu."
+        },
+        {
+          "id": "REL3",
+          "from": "C3",
+          "to": "C1",
+          "capability": "đọc lịch hẹn để hiển thị",
+          "sourceRequirementIds": [],
+          "basis": "unknown",
+          "rationale": "Input không nói dữ liệu được xem có bao gồm lịch hẹn hay không; cần BA làm rõ."
+        }
+      ]
+    },
+    "mapping": {
+      "mappings": [
+        {
+          "id": "M1",
+          "target": {
+            "requirementId": "R1",
+            "criterionIndex": null
+          },
+          "status": "covered",
+          "primaryResponsibilityIds": [
+            "C1.R1"
+          ],
+          "supportingResponsibilityIds": [],
+          "componentIds": [
+            "C1"
+          ],
+          "uncovered": null
+        },
+        {
+          "id": "M2",
+          "target": {
+            "requirementId": "R1",
+            "criterionIndex": 0
+          },
+          "status": "covered",
+          "primaryResponsibilityIds": [
+            "C1.R1"
+          ],
+          "supportingResponsibilityIds": [],
+          "componentIds": [
+            "C1"
+          ],
+          "uncovered": null
+        },
+        {
+          "id": "M3",
+          "target": {
+            "requirementId": "R1",
+            "criterionIndex": 1
+          },
+          "status": "covered",
+          "primaryResponsibilityIds": [
+            "C1.R2"
+          ],
+          "supportingResponsibilityIds": [],
+          "componentIds": [
+            "C1"
+          ],
+          "uncovered": null
+        },
+        {
+          "id": "M4",
+          "target": {
+            "requirementId": "R2",
+            "criterionIndex": null
+          },
+          "status": "partial",
+          "primaryResponsibilityIds": [
+            "C1.R3",
+            "C1.R4"
+          ],
+          "supportingResponsibilityIds": [],
+          "componentIds": [
+            "C1"
+          ],
+          "uncovered": "Chưa có responsibility nào nêu rằng chỉ bệnh nhân được hủy lịch hẹn của chính mình và nhân viên phòng khám không được hủy lịch."
+        },
+        {
+          "id": "M5",
+          "target": {
+            "requirementId": "R2",
+            "criterionIndex": 0
+          },
+          "status": "covered",
+          "primaryResponsibilityIds": [
+            "C1.R3"
+          ],
+          "supportingResponsibilityIds": [],
+          "componentIds": [
+            "C1"
+          ],
+          "uncovered": null
+        },
+        {
+          "id": "M6",
+          "target": {
+            "requirementId": "R2",
+            "criterionIndex": 1
+          },
+          "status": "covered",
+          "primaryResponsibilityIds": [
+            "C1.R4"
+          ],
+          "supportingResponsibilityIds": [],
+          "componentIds": [
+            "C1"
+          ],
+          "uncovered": null
+        },
+        {
+          "id": "M7",
+          "target": {
+            "requirementId": "R3",
+            "criterionIndex": null
+          },
+          "status": "system_wide",
+          "primaryResponsibilityIds": [],
+          "supportingResponsibilityIds": [],
+          "componentIds": [],
+          "uncovered": null
+        },
+        {
+          "id": "M8",
+          "target": {
+            "requirementId": "R3",
+            "criterionIndex": 0
+          },
+          "status": "system_wide",
+          "primaryResponsibilityIds": [],
+          "supportingResponsibilityIds": [],
+          "componentIds": [],
+          "uncovered": null
+        },
+        {
+          "id": "M9",
+          "target": {
+            "requirementId": "R3",
+            "criterionIndex": 1
+          },
+          "status": "system_wide",
+          "primaryResponsibilityIds": [],
+          "supportingResponsibilityIds": [],
+          "componentIds": [],
+          "uncovered": null
+        },
+        {
+          "id": "M10",
+          "target": {
+            "requirementId": "R4",
+            "criterionIndex": null
+          },
+          "status": "covered",
+          "primaryResponsibilityIds": [
+            "C2.R1",
+            "C2.R2"
+          ],
+          "supportingResponsibilityIds": [
+            "C2.R3",
+            "C3.R1",
+            "C3.R2"
+          ],
+          "componentIds": [
+            "C2",
+            "C3"
+          ],
+          "uncovered": null
+        },
+        {
+          "id": "M11",
+          "target": {
+            "requirementId": "R4",
+            "criterionIndex": 0
+          },
+          "status": "covered",
+          "primaryResponsibilityIds": [
+            "C2.R1"
+          ],
+          "supportingResponsibilityIds": [
+            "C2.R3"
+          ],
+          "componentIds": [
+            "C2"
+          ],
+          "uncovered": null
+        },
+        {
+          "id": "M12",
+          "target": {
+            "requirementId": "R4",
+            "criterionIndex": 1
+          },
+          "status": "covered",
+          "primaryResponsibilityIds": [
+            "C2.R2"
+          ],
+          "supportingResponsibilityIds": [
+            "C2.R3"
+          ],
+          "componentIds": [
+            "C2"
+          ],
+          "uncovered": null
+        },
+        {
+          "id": "M13",
+          "target": {
+            "requirementId": "R5",
+            "criterionIndex": null
+          },
+          "status": "system_wide",
+          "primaryResponsibilityIds": [],
+          "supportingResponsibilityIds": [],
+          "componentIds": [],
+          "uncovered": null
+        },
+        {
+          "id": "M14",
+          "target": {
+            "requirementId": "R5",
+            "criterionIndex": 0
+          },
+          "status": "system_wide",
+          "primaryResponsibilityIds": [],
+          "supportingResponsibilityIds": [],
+          "componentIds": [],
+          "uncovered": null
+        },
+        {
+          "id": "M15",
+          "target": {
+            "requirementId": "R5",
+            "criterionIndex": 1
+          },
+          "status": "system_wide",
+          "primaryResponsibilityIds": [],
+          "supportingResponsibilityIds": [],
+          "componentIds": [],
+          "uncovered": null
+        }
+      ],
+      "unmapped": [],
+      "coverage": {
+        "targets": 15,
+        "mapped": 15,
+        "unmapped": 0,
+        "covered": 8,
+        "partial": 1,
+        "notCovered": 0,
+        "systemWide": 6,
+        "unknown": 0,
+        "criterionTargets": 10,
+        "criterionCovered": 6
+      }
+    },
+    "interactions": {
+      "relationships": [
+        {
+          "id": "REL1",
+          "from": "C3",
+          "to": "C2",
+          "capability": "kiểm tra quyền xem dữ liệu",
+          "sourceRequirementIds": [
+            "R4"
+          ],
+          "basis": "inferred",
+          "rationale": "R4 yêu cầu chặn truy cập sai chủ sở hữu và chéo phòng khám; việc để Tra cứu dữ liệu gọi một component quyền riêng là lựa chọn thiết kế.",
+          "operationIds": [
+            "OP3",
+            "OP4"
+          ],
+          "workflowIds": [
+            "W3"
+          ]
+        },
+        {
+          "id": "REL2",
+          "from": "C1",
+          "to": "C2",
+          "capability": "xác định người thực hiện thao tác",
+          "sourceRequirementIds": [
+            "R2"
+          ],
+          "basis": "inferred",
+          "rationale": "R2 yêu cầu ghi người thực hiện khi hủy lịch, nên Quản lý lịch hẹn cần biết danh tính người yêu cầu.",
+          "operationIds": [
+            "OP2"
+          ],
+          "workflowIds": [
+            "W2"
+          ]
+        },
+        {
+          "id": "REL3",
+          "from": "C3",
+          "to": "C1",
+          "capability": "đọc lịch hẹn để hiển thị",
+          "sourceRequirementIds": [],
+          "basis": "unknown",
+          "rationale": "Input không nói dữ liệu được xem có bao gồm lịch hẹn hay không; cần BA làm rõ.",
+          "operationIds": [],
+          "workflowIds": []
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "S1",
+          "name": "Đặt lịch cho slot chưa có lịch được xác nhận",
+          "workflowId": "W1",
+          "kind": "normal",
+          "sources": [
+            {
+              "requirementId": "R1",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R1",
+              "criterionIndex": 0
+            }
+          ],
+          "componentIds": [
+            "C1"
+          ],
+          "relationshipIds": [],
+          "walkthrough": "Quản lý lịch hẹn nhận yêu cầu đặt lịch, kiểm tra slot chưa có lịch được xác nhận rồi xác nhận lịch, nên slot có tối đa một lịch được xác nhận.",
+          "status": "covered",
+          "uncovered": null,
+          "assumptions": []
+        },
+        {
+          "id": "S2",
+          "name": "Đặt lịch cho slot đã có lịch được xác nhận",
+          "workflowId": "W1",
+          "kind": "exception",
+          "sources": [
+            {
+              "requirementId": "R1",
+              "criterionIndex": 0
+            },
+            {
+              "requirementId": "R1",
+              "criterionIndex": 1
+            }
+          ],
+          "componentIds": [
+            "C1"
+          ],
+          "relationshipIds": [],
+          "walkthrough": "Quản lý lịch hẹn thấy slot đã có lịch được xác nhận, không xác nhận lịch mới và trả phản hồi xung đột chỉ rõ slot.",
+          "status": "covered",
+          "uncovered": null,
+          "assumptions": []
+        },
+        {
+          "id": "S3",
+          "name": "Bệnh nhân hủy lịch hẹn của chính mình",
+          "workflowId": "W2",
+          "kind": "normal",
+          "sources": [
+            {
+              "requirementId": "R2",
+              "criterionIndex": null
+            },
+            {
+              "requirementId": "R2",
+              "criterionIndex": 0
+            },
+            {
+              "requirementId": "R2",
+              "criterionIndex": 1
+            }
+          ],
+          "componentIds": [
+            "C1",
+            "C2"
+          ],
+          "relationshipIds": [
+            "REL2"
+          ],
+          "walkthrough": "Quản lý lịch hẹn nhờ Kiểm soát truy cập xác định người thực hiện, hủy lịch và ghi lý do, người thực hiện và thời gian hủy, rồi giải phóng slot và cập nhật trạng thái lịch và slot nhất quán.",
+          "status": "partial",
+          "uncovered": "Chưa responsibility nào kiểm tra rằng người hủy là bệnh nhân sở hữu lịch hẹn đó.",
+          "assumptions": []
+        },
+        {
+          "id": "S4",
+          "name": "Nhân viên phòng khám yêu cầu hủy một lịch hẹn",
+          "workflowId": "W2",
+          "kind": "exception",
+          "sources": [
+            {
+              "requirementId": "R2",
+              "criterionIndex": null
+            }
+          ],
+          "componentIds": [
+            "C1",
+            "C2"
+          ],
+          "relationshipIds": [
+            "REL2"
+          ],
+          "walkthrough": "Theo câu trả lời của BA, nhân viên phòng khám không được hủy lịch. Kiểm soát truy cập xác định được vai trò của người yêu cầu, nhưng không responsibility nào từ chối yêu cầu hủy của nhân viên.",
+          "status": "not_covered",
+          "uncovered": "Chưa responsibility nào từ chối yêu cầu hủy lịch của nhân viên phòng khám.",
+          "assumptions": []
+        },
+        {
+          "id": "S5",
+          "name": "Xem dữ liệu trong phạm vi quyền",
+          "workflowId": "W3",
+          "kind": "normal",
+          "sources": [
+            {
+              "requirementId": "R4",
+              "criterionIndex": null
+            }
+          ],
+          "componentIds": [
+            "C3",
+            "C2"
+          ],
+          "relationshipIds": [
+            "REL1"
+          ],
+          "walkthrough": "Tra cứu dữ liệu nhờ Kiểm soát truy cập xác định người yêu cầu và kiểm tra quyền, rồi cho bệnh nhân xem hồ sơ của mình hoặc cho nhân viên xem dữ liệu của phòng khám mình.",
+          "status": "covered",
+          "uncovered": null,
+          "assumptions": []
+        },
+        {
+          "id": "S6",
+          "name": "Truy cập khác chủ sở hữu hoặc chéo phòng khám",
+          "workflowId": "W3",
+          "kind": "exception",
+          "sources": [
+            {
+              "requirementId": "R4",
+              "criterionIndex": 0
+            },
+            {
+              "requirementId": "R4",
+              "criterionIndex": 1
+            }
+          ],
+          "componentIds": [
+            "C3",
+            "C2"
+          ],
+          "relationshipIds": [
+            "REL1"
+          ],
+          "walkthrough": "Kiểm soát truy cập chặn bệnh nhân xem hồ sơ không phải của mình và chặn nhân viên xem dữ liệu của phòng khám khác, nên Tra cứu dữ liệu không trả dữ liệu đó.",
+          "status": "covered",
+          "uncovered": null,
+          "assumptions": []
+        }
+      ],
+      "concerns": [
+        {
+          "id": "CN1",
+          "kind": "missing_responsibility",
+          "componentIds": [
+            "C1"
+          ],
+          "responsibilityIds": [],
+          "sourceRequirementIds": [
+            "R2"
+          ],
+          "description": "Chưa responsibility nào nêu rằng chỉ bệnh nhân được hủy lịch hẹn của chính mình và nhân viên phòng khám không được hủy lịch, như BA đã trả lời cho R2."
+        }
+      ]
+    },
+    "characteristics": {
+      "characteristics": [
+        {
+          "id": "CH1",
+          "quality": "data_integrity",
+          "name": "Slot và lịch hẹn nhất quán",
+          "sourceRequirementIds": [
+            "R1",
+            "R2"
+          ],
+          "operationIds": [
+            "OP1",
+            "OP2"
+          ],
+          "componentIds": [
+            "C1"
+          ],
+          "priority": null,
+          "goal": "Mỗi slot có tối đa một lịch được xác nhận; khi hủy lịch, trạng thái lịch và slot được cập nhật nhất quán.",
+          "conditions": "Hai người đặt cùng một slot.",
+          "architectural": true,
+          "effect": "Đặt lịch và hủy lịch cùng thay đổi trạng thái slot và phải giữ chung một quy tắc, nên đây là lý do giữ hai thao tác trong cùng một component; tách chúng sẽ cần điều phối tường minh giữa các component.",
+          "verification": "Kiểm thử hai yêu cầu đặt cùng một slot: tối đa một lịch được xác nhận và phản hồi xung đột chỉ rõ slot; sau khi hủy, lịch và slot cùng ở trạng thái đúng.",
+          "question": null
+        },
+        {
+          "id": "CH2",
+          "quality": "performance",
+          "name": "Thời gian phản hồi p95",
+          "sourceRequirementIds": [
+            "R3"
+          ],
+          "operationIds": [
+            "OP1",
+            "OP2",
+            "OP3",
+            "OP4"
+          ],
+          "componentIds": [
+            "C1",
+            "C3"
+          ],
+          "priority": null,
+          "goal": "Thời gian phản hồi phía server ở percentile 95 không quá 2 giây.",
+          "conditions": "50 người dùng trong 30 phút (điều kiện kiểm thử); chưa biết tải đỉnh khi vận hành.",
+          "architectural": false,
+          "effect": "Cùng một mục tiêu áp dụng cho mọi thao tác trong các kịch bản chính, nên không tạo ra khác biệt giữa các thao tác để xem xét tách component; việc đạt mục tiêu được kiểm chứng ở giai đoạn triển khai.",
+          "verification": "Đo p95 phía server với 50 người dùng trong 30 phút.",
+          "question": null
+        },
+        {
+          "id": "CH3",
+          "quality": "security",
+          "name": "Phân quyền theo chủ sở hữu và phòng khám",
+          "sourceRequirementIds": [
+            "R2",
+            "R4"
+          ],
+          "operationIds": [
+            "OP2",
+            "OP3",
+            "OP4"
+          ],
+          "componentIds": [
+            "C1",
+            "C3"
+          ],
+          "priority": null,
+          "goal": "Bệnh nhân chỉ xem hồ sơ và chỉ hủy lịch hẹn của mình; nhân viên chỉ xem dữ liệu phòng khám mình và không được hủy lịch.",
+          "conditions": null,
+          "architectural": true,
+          "effect": "Cùng một quy tắc quyền áp dụng cho các thao tác xem và hủy ở hai component, nên nó là lý do có component Kiểm soát truy cập riêng và các dependency từ Tra cứu dữ liệu và Quản lý lịch hẹn tới component đó.",
+          "verification": "Kiểm thử truy cập khác chủ sở hữu, truy cập chéo phòng khám và yêu cầu hủy của nhân viên đều bị chặn.",
+          "question": null
+        },
+        {
+          "id": "CH4",
+          "quality": "deployment",
+          "name": "Triển khai local, dữ liệu không ra ngoài",
+          "sourceRequirementIds": [
+            "R5"
+          ],
+          "operationIds": [],
+          "componentIds": [],
+          "priority": "must",
+          "goal": "App và database chạy trong môi trường local; không có luồng gửi dữ liệu lịch hẹn ra ngoài.",
+          "conditions": null,
+          "architectural": false,
+          "effect": "Ràng buộc loại bỏ các phương án gửi dữ liệu lịch hẹn tới hệ thống bên ngoài nhưng không tạo khác biệt giữa các thao tác, nên không ảnh hưởng tới boundary giữa các component.",
+          "verification": "Kiểm tra cấu hình triển khai và các luồng dữ liệu ra ngoài.",
+          "question": null
+        }
+      ],
+      "proposals": []
+    }
+  }
+}
