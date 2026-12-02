@@ -1,0 +1,51 @@
+{
+  "name": "dacn",
+  "description": "Generates a traceable initial UML component model from structured business-analyst requirements, with LLM steps checked by code and a human review.",
+  "private": true,
+  "license": "MIT",
+  "author": "Truong Xuan Sang",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/XuanSang2005/DACN_new.git"
+  },
+  "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:live": "LIVE_LLM=1 vitest run",
+    "typecheck": "tsc --noEmit",
+    "render": "tsx src/cli/render.ts",
+    "eval:stability": "tsx eval/stability.ts",
+    "eval:integrated": "tsx eval/integrated.ts",
+    "run-case": "tsx src/cli/run-case.ts",
+    "db": "tsx src/cli/db.ts",
+    "user": "tsx src/cli/user.ts",
+    "server": "tsx src/server/main.ts",
+    "web": "vite web",
+    "ui": "vite build web && tsx src/server/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.9",
+    "hono": "^4.13.19",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.0"
+  }
+}

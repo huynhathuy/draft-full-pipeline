@@ -1,0 +1,21 @@
+{
+  "mode": "PREPARED_FIXTURE",
+  "actor": "Clinic fixture reviewer",
+  "componentRationale": "Accept the repository's Clinic gold component model for integration evaluation.",
+  "quantumRationale": "Apply the documented p95 and access-control allocations. Mark only the source-backed access checks synchronous.",
+  "interactions": [
+    { "from": "C3", "to": "C2", "mode": "SYNC" },
+    { "from": "C1", "to": "C2", "mode": "SYNC" }
+  ],
+  "allocations": [
+    { "proposal": "CH2", "iso": "Performance efficiency", "components": ["C1", "C3"] },
+    { "proposal": "CH3", "iso": "Security", "components": ["C1", "C3"] }
+  ],
+  "selectedGroups": [["C1", "C2"], ["C3"]],
+  "partitionRationale": "Evaluate the trade-off of keeping access checks with appointment management while showing a separate lookup quantum.",
+  "styleCriteria": {
+    "R3": { "decision": "keep", "mapping": ["performance"], "reason": "Use the p95 criterion of this prepared evaluation." },
+    "R4": { "decision": "remove", "mapping": [], "reason": "Carry the security requirement as source evidence. This p95-only fixture has no security ratings to validate it." }
+  },
+  "styleRationale": "Approve the candidate for the prepared performance-only evaluation. R4 security and R5 local deployment remain to be verified."
+}

@@ -1,0 +1,342 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Hono, type Context } from 'hono';
+import { prepareCase, checkInput, writeCase, type AddCaseResult } from '../pipeline/add-case.js';
+import { reviewRun } from '../pipeline/review-run.js';
+import { LlmReviewBlocked, LlmReviewUnavailable, runLlmReview, type LlmReviewArtifact } from '../pipeline/llm-review.js';
+import { HandoffRefused, quantumStatus, sendQuantumHandoff, type HandoffRecord, type QuantumStatus } from '../pipeline/quantum-handoff.js';
+import { runOf, type RunStore } from '../store/run-store.js';
+import type { PublicUser, UserStore } from '../store/user-store.js';
+import { authRoutes } from './auth-routes.js';
+import { githubRoutes, type GithubConfig } from './github.js';
+import { csrfGuard, requireUser } from './guard.js';
+import { BusyError, type JobRunner, type JobSpec, type ActiveJob } from './jobs.js';
+import { LoginLimiter } from './rate-limit.js';
+import { AnswersLimits, bodySizeGuard, HandoffRequest, InFlight, LlmReviewRequest, parseBody, ReviewLimits } from './input-guard.js';
+import { createRunView } from './run-view.js';
+import { startSession, type AppEnv } from './session.js';
+import { styleRoutes } from './style-routes.js';
+
+// The HTTP API of the UI (README "UI"): the routes and what each may do. Cases are files
+// (cases/<case>/input.json); runs are in the run store and are shown through run-view.ts.
+// The pipeline itself runs in a child process (jobs.ts). This file writes three things only:
+// a new case (pipeline/add-case.ts), the BA's answers of a run, and step 9 decisions
+// (pipeline/review-run.ts).
+// Every route but /api/auth/* and /api/health needs a session, and a user sees only their own
+// cases and runs plus the shipped example cases (docs/adr/0004-accounts-and-per-user-data.md);
+// anything else answers 404, as if it did not exist.
+
+const NAME = /^[\w-]+$/;
+/** One path segment of an artefact: a plain name, never '..'. */
+const SEGMENT = /^[\w-]+(\.[\w-]+)*$/;
+const REQUIREMENT_LISTS = ['functional_requirements', 'non_functional_requirements', 'constraints'];
+/** One job at a time on the whole server; the message never names another user's case or run. */
+const BUSY = 'Another run is in progress. Try again when it has finished.';
+/** Failed sign-ins per address before it is blocked for 15 minutes (per email it is 5). */
+const IP_MAX_FAILURES = 50;
+const readJson = (path: string): any => JSON.parse(readFileSync(path, 'utf8'));
+/** A case or run name that is not a plain name; answered with 400 before anything is read. */
+class BadName extends Error {}
+
+export interface AuthOptions {
+  /** Sign-in with GitHub; null or absent: only email and password. */
+  github?: GithubConfig | null;
+  /** Enables the no-account local demo entry. The production server never enables this. */
+  localDemoAuth?: boolean;
+  /** APP_URL: the public address, for the GitHub callback and the Origin check. */
+  appUrl?: string | undefined;
+  fetch?: typeof fetch;
+  now?: () => Date;
+  limiter?: LoginLimiter;
+  ipLimiter?: LoginLimiter;
+}
+
+export interface AppOptions extends AuthOptions {
+  /** Test seam for the local advisory review. Production uses the configured Ollama-compatible provider. */
+  runLlmReview?: (input: { root: string; run: ReturnType<typeof runOf>; revision: number; maxIterations?: number }) => Promise<LlmReviewArtifact>;
+  /** Test seams for the Quantum handoff folder (default: <repo>/.runtime/quantum-handoff). */
+  sendQuantumHandoff?: (root: string, run: ReturnType<typeof runOf>, revision: number) => Promise<HandoffRecord>;
+  quantumStatus?: (root: string, run: ReturnType<typeof runOf>) => Promise<QuantumStatus>;
+  /** Minimum gap between two model reviews started by one user; default 5 s. */
+  reviewGapMs?: number;
+}
+
+export function createApp(root: string, jobs: JobRunner, store: RunStore, users: UserStore, auth: AppOptions = {}): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
+  const now = auth.now ?? (() => new Date());
+  const view = createRunView(store, jobs);
+  const checked = (name: string) => {
+    if (!NAME.test(name)) throw new BadName(`bad name: ${name}`);
+    return name;
+  };
+  const caseDir = (name: string) => join(root, 'cases', checked(name));
+  /** The run a request names; the middleware below has checked it is the user's. */
+  const runOf = (c: Context) => view.of(checked(c.req.param('case')!), checked(c.req.param('run')!));
+  /** The active job when it is this user's run; someone else's job is only `busy`. */
+  const visibleJob = async (user: PublicUser): Promise<ActiveJob | null> => {
+    const job = jobs.active();
+    return job && (await store.runOwner(job.caseName, job.runId)) === user.id ? job : null;
+  };
+  const busy = async () => jobs.active() !== null || (await view.external()) !== null;
+  // One local model: one review at a time over the whole server, and not twice in a row by one user.
+  const reviews = new InFlight(auth.reviewGapMs ?? 5000, 1);
+
+  const startJob = async (c: Context<AppEnv>, spec: JobSpec, ok: (job: ActiveJob) => Response) => {
+    const user = c.get('user');
+    if (await busy()) return c.json({ error: BUSY, job: await visibleJob(user) }, 409);
+    // The run exists from here on, with its owner, so it is visible before run-case has stored anything.
+    await store.ensureRun(spec.caseName, spec.runId, user.id);
+    try {
+      return ok(jobs.start(spec));
+    } catch (error) {
+      if (error instanceof BusyError) return c.json({ error: BUSY, job: await visibleJob(user) }, 409);
+      throw error;
+    }
+  };
+
+  // ------------------------------------------------------------------ sessions
+
+  app.use('/api/*', bodySizeGuard());
+  app.use('/api/*', csrfGuard(auth.appUrl));
+  app.use('/api/*', requireUser(users, now));
+  app.get('/api/health', (c) => c.json({ ok: true }));
+  app.get('/api/auth/demo', async (c) => {
+    if (!auth.localDemoAuth) return c.notFound();
+    const email = 'demo@local.test';
+    const existing = await users.userByEmail(email);
+    const demoUser = existing ?? await users.createUser({
+      id: 'local-demo', email, name: 'Local demo', passwordHash: null, githubId: null, avatarUrl: null,
+    });
+    await startSession(c, users, demoUser, now());
+    return c.redirect('/');
+  });
+  authRoutes(app, { users, limiter: auth.limiter ?? new LoginLimiter(), ipLimiter: auth.ipLimiter ?? new LoginLimiter(IP_MAX_FAILURES), now, githubEnabled: Boolean(auth.github) });
+  githubRoutes(app, { users, github: auth.github ?? null, appUrl: auth.appUrl, fetch: auth.fetch ?? fetch, now });
+
+  // ------------------------------------------------------------------ cases
+
+  // A case exists for this user when its input.json does and it is an example or theirs.
+  app.use('/api/cases/:case/*', async (c, next) => {
+    const caseName = c.req.param('case');
+    const found = existsSync(join(caseDir(caseName), 'input.json')) && [null, c.get('user').id].includes(await users.caseOwner(caseName));
+    if (!found) return c.json({ error: `case ${caseName} not found` }, 404);
+    await next();
+  });
+  // A run exists for this user when it is theirs. Runs without an owner (from the CLI) are nobody's until `pnpm user claim`.
+  app.use('/api/cases/:case/runs/:run/*', async (c, next) => {
+    const owner = await store.runOwner(checked(c.req.param('case')), checked(c.req.param('run')));
+    if (owner === null || owner !== c.get('user').id) return c.json({ error: 'run not found' }, 404);
+    await next();
+  });
+
+  app.get('/api/cases', async (c) => {
+    const user = c.get('user');
+    const owners = await users.caseOwners();
+    const dir = join(root, 'cases');
+    const names = readdirSync(dir, { withFileTypes: true })
+      .filter((e) => e.isDirectory() && NAME.test(e.name) && existsSync(join(dir, e.name, 'input.json')))
+      .map((e) => e.name)
+      .filter((name) => [undefined, user.id].includes(owners.get(name)));
+    const cases = await Promise.all(names.map(async (name) => {
+      const input = readJson(join(dir, name, 'input.json'));
+      return {
+        name,
+        title: typeof input?.title === 'string' ? input.title : name,
+        requirements: REQUIREMENT_LISTS.reduce((n, k) => n + (Array.isArray(input?.[k]) ? input[k].length : 0), 0),
+        owned: owners.get(name) === user.id,
+        runs: (await store.listRuns(name, user.id)).length,
+      };
+    }));
+    // `external` used to name a CLI run; it is never named now, `busy` says that something runs.
+    return c.json({ cases, job: await visibleJob(user), external: null, busy: await busy() });
+  });
+
+  // Step 0 on a candidate input (a dropped file, pasted JSON, or a case's input), nothing written.
+  app.post('/api/check-input', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    return c.json(checkInput(body?.input));
+  });
+
+  // A new case: cases/<name>/input.json, written once after step 0 passes, owned by the user.
+  // One at a time, so two requests for one name cannot both pass the check before either writes.
+  let adding: Promise<unknown> = Promise.resolve();
+  app.post('/api/cases', async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const name = typeof body?.name === 'string' ? body.name : '';
+    const owner = c.get('user').id;
+    const work = adding.then(async (): Promise<AddCaseResult> => {
+      const prepared = prepareCase(root, name, body?.input);
+      if (!prepared.ok) return prepared;
+      // The owner is recorded before the file exists: the case is never listed as an example.
+      if (!(await users.claimCase(name, owner))) return { ok: false, reason: 'exists', message: `Case ${name} already exists; its input.json is not overwritten.`, findings: [] };
+      try {
+        writeCase(root, name, body?.input);
+      } catch (error) {
+        await users.releaseCase(name, owner);
+        throw error;
+      }
+      return prepared;
+    });
+    adding = work.catch(() => undefined);
+    const result = await work;
+    if (result.ok) return c.json({ name: result.name, findings: result.findings }, 201);
+    const status = result.reason === 'exists' ? 409 : result.reason === 'bad_name' ? 400 : 422;
+    return c.json({ error: result.message, findings: result.findings }, status);
+  });
+
+  app.get('/api/cases/:case/input', (c) => c.json(readJson(join(caseDir(c.req.param('case')), 'input.json'))));
+
+  // ------------------------------------------------------------------ runs: reading
+
+  /** The user's runs of the request's case. */
+  const ownRuns = async (c: Context<AppEnv>) => (await store.listRuns(c.req.param('case')!, c.get('user').id)).filter((id) => NAME.test(id));
+
+  app.get('/api/cases/:case/runs', async (c) => {
+    const caseName = c.req.param('case');
+    return c.json({ runs: await Promise.all((await ownRuns(c)).map((id) => view.brief(view.of(caseName, id)))) });
+  });
+
+  // The history screen: every run of the case with its cost and what it produced.
+  app.get('/api/cases/:case/history', async (c) => {
+    const caseName = c.req.param('case');
+    return c.json({ runs: await Promise.all((await ownRuns(c)).map((id) => view.history(view.of(caseName, id)))) });
+  });
+
+  app.get('/api/cases/:case/runs/:run', async (c) => {
+    const run = runOf(c);
+    if (!(await view.exists(run))) return c.json({ error: 'run not found' }, 404);
+    const quantum = await (auth.quantumStatus ?? quantumStatus)(root, run).catch(() => null);
+    return c.json({ ...await view.detail(run, await visibleJob(c.get('user'))), quantum });
+  });
+
+  // One JSON artefact of the run, by the path it was stored under, e.g. files/5-interactions/rev-1/output.json.
+  app.get('/api/cases/:case/runs/:run/files/:path{.+\\.json}', async (c) => {
+    const segments = c.req.param('path').split('/');
+    if (segments.some((s) => !SEGMENT.test(s))) return c.json({ error: 'bad path' }, 400);
+    const artefact = await store.read(checked(c.req.param('case')), checked(c.req.param('run')), segments.join('/'));
+    if (artefact?.kind !== 'json') return c.json({ error: 'not found' }, 404);
+    return c.body(JSON.stringify(artefact.value, null, 2) + '\n', 200, { 'Content-Type': 'application/json; charset=utf-8' });
+  });
+
+  app.get('/api/cases/:case/runs/:run/diagram.svg', async (c) => {
+    const svg = await runOf(c).text('diagram.svg');
+    if (svg === null) return c.text('no diagram', 404);
+    return c.body(svg, 200, { 'Content-Type': 'image/svg+xml; charset=utf-8', 'Cache-Control': 'no-store' });
+  });
+
+  app.get('/api/cases/:case/runs/:run/diagram.puml', async (c) => {
+    const puml = await runOf(c).text('diagram.puml');
+    return puml === null ? c.text('no diagram', 404) : c.text(puml);
+  });
+
+  // ------------------------------------------------------------------ runs: starting, answering, reviewing
+
+  // Stops the active job when it is the user's own run.
+  app.post('/api/job/stop', async (c) => c.json({ stopped: (await visibleJob(c.get('user'))) !== null && jobs.stop() }));
+
+  // Starts a run: steps 0-1, then the run waits for answers. Cached LLM responses are replayed
+  // unless the body says `useCache: false`, so the same case with the same answers gives the same model.
+  app.post('/api/cases/:case/runs', async (c) => {
+    const caseName = c.req.param('case');
+    const body = await c.req.json().catch(() => ({}));
+    const runId = new Date().toISOString().replace(/[:.]/g, '-');
+    return startJob(c, { caseName, runId, phase: 'clarify', useCache: body?.useCache !== false }, (job) => c.json({ run: runId, job }, 201));
+  });
+
+  // The BA's answers to step 1, then steps 2-8 with them. Blank answers are left out:
+  // that question stays unanswered, as if the BA skipped it.
+  app.post('/api/cases/:case/runs/:run/answers', async (c) => {
+    const run = runOf(c);
+    if (!(await view.exists(run))) return c.json({ error: 'run not found' }, 404);
+    const limits = await parseBody(c, AnswersLimits);
+    if (!limits.ok) return limits.response;
+    const state = await view.state(run);
+    const summary = await run.summary();
+    const canBuild = state === 'awaiting_answers' || (summary?.phase === 'build' && (state === 'failed' || state === 'interrupted'));
+    if (!canBuild) return c.json({ error: `run is ${state}; answers are taken after step 1 only` }, 409);
+
+    const body = await c.req.json().catch(() => null);
+    const given: any[] = Array.isArray(body?.answers) ? body.answers : [];
+    const issues: any[] = (await run.json('1-clarify/output.json'))?.issues ?? [];
+    const asked = new Map(issues.filter((i) => typeof i?.question === 'string').map((i) => [i.id, i]));
+    const answers = given.flatMap((g) => {
+      const issue = asked.get(g?.issueId);
+      const answer = typeof g?.answer === 'string' ? g.answer.trim() : '';
+      return issue && answer !== '' ? [{ question: issue.question, requirementIds: issue.requirementIds ?? [], answer }] : [];
+    });
+    // run-case reads the run's answers.json in the build phase, which replays or calls fresh as the clarify phase did.
+    await run.writeJson('answers.json', { note: `Answered in the UI at ${new Date().toISOString()}.`, answers });
+    const spec: JobSpec = { caseName: run.caseName, runId: run.runId, phase: 'build', useCache: summary?.useCache !== false };
+    return startJob(c, spec, (job) => c.json({ answers: answers.length, job }, 202));
+  });
+
+  app.post('/api/cases/:case/runs/:run/reviews', async (c) => {
+    const run = runOf(c);
+    if (!(await view.exists(run))) return c.json({ error: 'run not found' }, 404);
+    if ((await view.state(run)) === 'running') return c.json({ error: 'run is still running' }, 409);
+    const limits = await parseBody(c, ReviewLimits);
+    if (!limits.ok) return limits.response;
+    const result = await reviewRun(run, await c.req.json().catch(() => null));
+    return c.json(result, result.ok ? 201 : 422);
+  });
+
+  // Stage 4.4: the advisory review loop on the local model. Refused before any call when the body,
+  // the revision or the input guard says no; never writes a Human Review decision.
+  app.post('/api/cases/:case/runs/:run/llm-review', async (c) => {
+    const run = runOf(c);
+    if (!(await view.exists(run))) return c.json({ error: 'run not found' }, 404);
+    if ((await view.state(run)) === 'running') return c.json({ error: 'run is still running' }, 409);
+    const body = await parseBody(c, LlmReviewRequest);
+    if (!body.ok) return body.response;
+    const { revision, maxIterations } = body.data;
+    const model = await run.json('model.json');
+    if (!model || model.revision !== revision) return c.json({ error: 'revision is not the current component model' }, 409);
+    const key = `${run.caseName}/${run.runId}`;
+    const refused = reviews.begin(key, c.get('user').id);
+    if (refused) return c.json({ error: refused.error }, refused.status);
+    try {
+      const artifact = await (auth.runLlmReview ?? runLlmReview)({ root, run, revision, ...(maxIterations ? { maxIterations } : {}) });
+      await run.writeJson(`10-llm-review/rev-${revision}/calls/${artifact.callId}/output.json`, artifact);
+      await run.writeJson(`10-llm-review/rev-${revision}/output.json`, artifact);
+      return c.json({ artifact });
+    } catch (error) {
+      if (error instanceof LlmReviewBlocked) return c.json({ error: error.message, status: 'BLOCKED_BY_INPUT_GUARD', inputGuard: error.inputGuard }, 422);
+      const message = error instanceof LlmReviewUnavailable ? error.message : 'The local model review could not be completed.';
+      if (!(error instanceof LlmReviewUnavailable)) console.error(error);
+      return c.json({ error: message, status: 'UNAVAILABLE', provenance: 'NONE' }, 503);
+    } finally {
+      reviews.end(key);
+    }
+  });
+
+  // Stage 4.5: build the package on the server and put it in Quantum Studio's inbox folder.
+  app.post('/api/cases/:case/runs/:run/quantum-handoff', async (c) => {
+    const run = runOf(c);
+    if (!(await view.exists(run))) return c.json({ error: 'run not found' }, 404);
+    if ((await view.state(run)) === 'running') return c.json({ error: 'run is still running' }, 409);
+    const body = await parseBody(c, HandoffRequest);
+    if (!body.ok) return body.response;
+    try {
+      const handoff = await (auth.sendQuantumHandoff ?? sendQuantumHandoff)(root, run, body.data.revision);
+      return c.json({ handoff }, 201);
+    } catch (error) {
+      if (error instanceof HandoffRefused) return c.json({ error: error.message }, 409);
+      throw error;
+    }
+  });
+
+  // What Quantum Studio reported back for the latest package of this run.
+  app.get('/api/cases/:case/runs/:run/quantum-status', async (c) => {
+    const run = runOf(c);
+    if (!(await view.exists(run))) return c.json({ error: 'run not found' }, 404);
+    return c.json(await (auth.quantumStatus ?? quantumStatus)(root, run));
+  });
+  styleRoutes(app, root, store, now);
+
+  app.onError((error, c) => {
+    if (error instanceof BadName) return c.json({ error: error.message }, 400);
+    console.error(error);
+    return c.json({ error: 'Something went wrong on the server.' }, 500);
+  });
+  return app;
+}
