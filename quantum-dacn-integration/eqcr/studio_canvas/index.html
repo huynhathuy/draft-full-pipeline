@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sơ đồ kiến trúc Quantum</title>
+  <link rel="stylesheet" href="./canvas.css">
+  <script src="./canvas.js" defer></script>
+</head>
+<body>
+  <div class="workspace">
+    <section aria-labelledby="input-heading">
+      <header class="panel-head">
+        <div><span class="panel-kicker">INPUT / CHỈNH TRỰC TIẾP</span><h2 id="input-heading">Sơ đồ đầu vào</h2></div><span id="input-count" class="panel-count"></span>
+      </header>
+      <div class="toolbar" aria-label="Công cụ sơ đồ">
+        <button id="add-component">+ Component</button>
+        <button id="add-store">+ Kho</button>
+        <button id="connect" aria-pressed="false">Nối</button>
+        <button id="separate" aria-pressed="false">Bắt buộc tách</button>
+        <button id="reset">Nạp mẫu</button>
+        <button id="arrange">Sắp xếp vị trí</button>
+        <button id="analyze">Phân tích sơ đồ</button>
+        <button id="analyze-llm" class="primary">Phân tích Quantum bằng LLM</button>
+      </div>
+      <p id="message" role="status"></p>
+      <p id="hint" class="hint" aria-live="polite"></p>
+      <div class="diagram-scroll" tabindex="0" role="region" aria-label="Cuộn sơ đồ đầu vào lớn">
+      <div id="input-graph" class="diagram input-graph" aria-label="Sơ đồ component có thể kéo thả">
+        <canvas aria-hidden="true"></canvas><div id="input-nodes"></div><div id="input-edges"></div>
+      </div>
+      </div>
+      <div id="inspector" class="inspector" aria-label="Chỉnh phần tử được chọn"></div>
+      <details id="requirements-editor" class="requirements-editor">
+        <summary>Requirements <span id="requirement-count"></span></summary>
+        <div id="requirement-list" class="requirement-list"></div>
+        <button id="add-requirement">+ Requirement</button>
+      </details>
+    </section>
+    <section aria-labelledby="output-heading">
+      <header class="panel-head">
+        <div><span class="panel-kicker">OUTPUT / PHƯƠNG ÁN ĐANG CHỌN</span><h2 id="output-heading">Sơ đồ đầu ra</h2></div><span id="output-count" class="panel-count"></span>
+      </header>
+      <div class="output-guide">
+        <p id="output-hint" class="hint" aria-live="polite"></p>
+        <ul id="wire-legend" class="wire-legend" aria-label="Chú giải đường nối" hidden>
+          <li><span class="wire wire-sync"></span>SYNC</li>
+          <li><span class="wire wire-async"></span>ASYNC</li>
+          <li><span class="wire wire-store"></span>Kho dữ liệu</li>
+          <li><span class="wire wire-split"></span>Đồng bộ kho</li>
+          <li id="unknown-legend" hidden><span class="wire wire-unknown"></span>Chưa rõ</li>
+        </ul>
+      </div>
+      <div class="diagram-scroll" tabindex="0" role="region" aria-label="Cuộn sơ đồ Quantum lớn">
+      <div id="output-graph" class="diagram output-graph" aria-label="Sơ đồ Quantum được suy ra">
+        <canvas aria-hidden="true"></canvas><div id="quanta"></div>
+      </div>
+      </div>
+      <div id="trace" class="inspector" aria-live="polite"></div>
+    </section>
+  </div>
+</body>
+</html>

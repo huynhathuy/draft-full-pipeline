@@ -1,0 +1,1453 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.25cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.88]}{\setmonofont{Latin Modern Mono}[Scale=0.88]}
+\usepackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+\setotherlanguage{english}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{unicode-math}
+\setmathfont{texgyretermes-math.otf}
+\unimathsetup{mathbf=sym}
+\usepackage{booktabs,longtable,tabularx,array,multirow}
+\usepackage{ragged2e}
+\usepackage{etoolbox}
+% Compatibility for longtable before the upstream 2026 glue fix (latex3/latex2e#1907).
+\makeatletter
+\patchcmd{\LT@output}{\vss}{\vskip\z@\@plus1fil\@minus\maxdimen}{}{}
+\patchcmd{\LT@output}{\vss}{\vskip\z@\@plus1fil\@minus\maxdimen}{}{}
+\makeatother
+\usepackage{graphicx,xcolor}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pgfplotsset{compat=1.18}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[unicode,colorlinks=true,linkcolor=black,citecolor=teal!65!black,urlcolor=teal!65!black]{hyperref}
+\usepackage[backend=biber,style=numeric-comp,sorting=none,maxbibnames=99,giveninits=true,doi=true,url=true,isbn=true]{biblatex}
+\addbibresource{references.bib}
+\hypersetup{pdftitle={EQCR + QAME: Pipeline phân chia Quantum và kết quả nghiên cứu},pdfauthor={EQCR + QAME project}}
+\definecolor{ink}{HTML}{17343C}
+\definecolor{accent}{HTML}{16736B}
+\definecolor{pale}{HTML}{F1F6F4}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0.2em}
+\linespread{1.10}
+\raggedbottom
+\setcounter{tocdepth}{1}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\captionsetup{font=small,labelfont=bf,skip=7pt}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.5em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily EQCR + QAME}
+\fancyhead[R]{\small\sffamily Báo cáo nghiên cứu và kiểm chứng demo}
+\fancyfoot[C]{\small\thepage}
+\numberwithin{equation}{section}
+\newcommand{\ind}[1]{\symbf{1}\!\left[#1\right]}
+\newcommand{\pos}[1]{\left[#1\right]_{+}}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\newcommand{\status}[1]{\texttt{#1}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\PP}{\mathcal{P}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+{\sffamily\small EQCR + QAME \hfill 30/11/2026\par}
+\vspace{2.1cm}
+\noindent{\color{ink}\fontsize{27}{33}\selectfont\bfseries
+Phân chia Architectural Quantum\\
+từ yêu cầu và đặc tính chất lượng\par}
+\vspace{0.6cm}
+\noindent{\Large Pipeline có kiểm chứng bằng chứng,\\
+review của người dùng và tối ưu đa tiêu chí\par}
+\vspace{0.8cm}
+\noindent{\color{accent}\rule{\textwidth}{1.1pt}}\par
+\vspace{0.65cm}
+\noindent Báo cáo mô tả bài toán đang được hệ thống giải, dữ liệu đầu vào và đầu ra,
+các bước chuyển đổi, công thức tính điểm, ràng buộc cứng và kết quả đã quan sát.
+Các kết luận được gắn với mã nguồn và các lần chạy hiện có, thay vì suy ra từ hình
+minh họa hoặc từ một phản hồi có cấu trúc của mô hình ngôn ngữ.\par
+\vspace{1cm}
+\noindent\begin{tabularx}{\textwidth}{YYY}
+\toprule
+\textbf{394 kiểm thử} & \textbf{4 lượt SENTENCE} & \textbf{48 prompt benchmark}\\
+CI trên nhánh nghiên cứu ngày 30/11 & 16 bản nháp qua 20 lời gọi & 3/24 test; 51 request gồm warm-up\\
+\bottomrule
+\end{tabularx}
+\par
+\vfill
+\noindent\textbf{Phạm vi đã chốt.} Công cụ demo cục bộ và nghiên cứu bài toán phân nhóm.
+Không yêu cầu triển khai production hoặc xác thực danh tính.
+Đo và hiệu chuẩn chất lượng vận hành (G5) là giới hạn nghiên cứu được chấp nhận.
+\vspace{0.5cm}
+
+\noindent\small Phiên bản báo cáo kiến trúc:
+\code{0937b315bf60ebe81aa71c5ad4776be0b9e7f55d}; benchmark bổ sung:
+\code{11b1390ac78c2a9ece83b3b20e2d5eee4ccb03ac}.\\
+Nhánh: \code{feat/quantum-tradeoff-workbench}.\\
+Nguồn, mã LaTeX và tài liệu tham khảo được cung cấp cùng báo cáo.
+\end{titlepage}
+
+\pagenumbering{roman}
+\section*{Tóm tắt}
+\addcontentsline{toc}{section}{Tóm tắt}
+Việc chia một hệ thống thành các đơn vị kiến trúc thường gặp hai sức ép cùng lúc:
+những thành phần trao đổi đồng bộ cần hạn chế phụ thuộc qua ranh giới, trong khi
+những thành phần có yêu cầu chất lượng khác nhau có thể cần được tách để dễ quản lý.
+Một nhãn như Reliability hoặc Performance efficiency giúp mô tả mối quan tâm,
+nhưng bản thân nhãn đó chưa xác định được ranh giới hợp lý.
+
+EQCR + QAME được triển khai thành Quantum Studio để khảo sát bài toán này.
+Đầu vào gồm danh mục component, yêu cầu có mã nguồn, tập characteristics,
+tương tác SYNC/ASYNC/UNKNOWN, kho dữ liệu và các chính sách cùng hoặc khác nhóm.
+Ollama đề xuất ánh xạ và quan hệ. Bộ kiểm tra đối chiếu nguồn, cấu trúc mệnh đề
+và phiên bản dữ liệu; người dùng sau đó chấp nhận, sửa, từ chối hoặc giữ lại đề xuất.
+Chỉ dữ liệu đã đi qua bước review mới được chuyển thành ánh xạ hoặc quan hệ
+có ảnh hưởng tới bộ tối ưu.
+
+Bộ giải dùng năm chi phí thiết kế, lọc các ràng buộc cứng, tìm các phương án không
+bị trội và trình bày tối đa ba phương án để lựa chọn. Không gian nhỏ được liệt kê
+đầy đủ; từ 9 đến 50 component, hệ thống dùng CP-SAT có thời hạn và công bố phạm vi
+của tập đã tìm. Chế độ target tùy chọn bổ sung mức vượt ngưỡng dự đoán có điều kiện,
+nhưng không biến dự đoán thành phép đo thực tế.
+
+Kết quả hiện có chứng minh được chuỗi nhân quả ở mức công cụ. Trong lượt demo
+trực tiếp mới nhất, một đề xuất LLM bị giữ lại bởi guard; correction thử nghiệm
+qua UI gán Performance efficiency cho CREATE và ROUTE. Phương án P031 vẫn đứng
+đầu nhưng điểm đổi từ 5 lên 7, với cùng 37 nghiệm hợp lệ. Một ca target chuẩn bị
+sẵn đổi ngưỡng 900 thành 9\,000 ms làm phương án ưu tiên đổi từ P035 sang P011.
+Regression đạt 370 kiểm thử; 12 ca đối chiếu bộ giải khớp oracle chuẩn bị sẵn.
+Các kết quả này xác nhận hành vi phần mềm trong mô hình đã khai báo. Chúng chưa
+đo semantic accuracy của LLM hoặc khả năng đáp ứng chất lượng của một hệ thống
+nghiệp vụ đang vận hành.
+
+\clearpage
+{\small\tableofcontents}
+\clearpage
+\pagenumbering{arabic}
+
+\section{Bài toán và câu hỏi nghiên cứu}
+\subsection{Từ sơ đồ component đến một quyết định phân nhóm}
+Xét một luồng tiếp nhận và xử lý ticket. Khách hàng đăng nhập, cập nhật hồ sơ,
+tạo ticket; hệ thống định tuyến ticket tới người xử lý, ghi nhận hoàn tất và
+cung cấp báo cáo vận hành. Nếu gom toàn bộ vào một nhóm, số ranh giới giao tiếp
+ít đi nhưng nhiều mối quan tâm chất lượng phải cùng chịu một quyết định thiết kế.
+Nếu tách từng component, sự cô lập tăng lên, đồng thời việc truy cập dữ liệu
+và gọi đồng bộ qua nhóm cũng trở nên đáng kể.
+
+Vì vậy, bài toán không dừng ở việc vẽ các khung bao quanh component. Một phương
+án cần trả lời được: component nào ở cùng nhau, characteristic nào thuộc nhóm
+nào, tương tác nào đi qua ranh giới, dữ liệu nào bị chia, và vì sao phương án
+này được ưu tiên hơn phương án khác. Công cụ phải giữ được căn cứ của các câu
+trả lời đó khi đầu vào hoặc quyết định review thay đổi.
+
+Thuật ngữ \emph{architectural quantum} được dùng trong thực hành phân tích kiến
+trúc để xem xét ranh giới cùng mức gắn kết và phụ thuộc \cite{ArchitectureQuantum}.
+Trong Studio, Quantum là \emph{đơn vị kiến trúc ứng viên} do bộ giải tạo ra.
+Việc xếp component vào cùng một Quantum chưa tự chứng minh rằng chúng đã có thể
+build, deploy hoặc vận hành độc lập. Đây là bài toán tối ưu tổ hợp trên máy tính
+cổ điển, không liên quan đến quantum computing.
+
+\subsection{Phạm vi của báo cáo}
+Đối tượng chính là đường chạy \code{app.py} và các module
+\code{quantum_tradeoff.py}, \code{studio_*} ở phiên bản đã chốt \cite{RepoSnapshot}.
+Kho mã còn có pipeline nghiên cứu trong \code{research_app.py}; PetClinic và
+protocol Tutor blind của đường chạy đó có lịch sử và gate riêng. Báo cáo không
+coi việc demo Studio chạy thành công là bằng chứng hoàn tất thí nghiệm blind
+trên một case chưa từng dùng để phát triển.
+
+Theo phạm vi người dùng xác nhận ngày 29/11/2026, kết quả cần đạt là một demo
+chạy ổn và một công cụ nghiên cứu quyết định phân nhóm. Xác thực danh tính,
+triển khai production và việc triển khai nghiệp vụ Ticket/Tutor thành hệ thống
+dịch vụ hoàn chỉnh nằm ngoài phạm vi. G5, tức khoảng cách giữa dự đoán chất lượng
+với đo và hiệu chuẩn thực tế, được giữ như một hạn chế nghiên cứu.
+
+\subsection{Các câu hỏi có thể kiểm chứng}
+Báo cáo tập trung vào ba câu hỏi. Thứ nhất, sau khi một đề xuất LLM được kiểm
+nguồn và review, nó có thay đổi được dữ liệu bộ giải và các đầu ra liên quan
+hay không? Thứ hai, phương án tạo ra có tuân thủ hard constraints và đúng các
+công thức đã công bố hay không? Thứ ba, khi thay ưu tiên hoặc target giả định,
+hệ thống có giải thích được sự thay đổi, hoặc việc giữ nguyên kết quả, bằng
+các khoản chi phí cụ thể hay không?
+
+Một câu hỏi rộng hơn là LLM hiểu đúng bao nhiêu yêu cầu chưa từng thấy.
+Câu hỏi đó cần reference độc lập và thiết kế thí nghiệm riêng. Các phản hồi
+đang có được dùng để phân tích lỗi phát triển và kiểm vòng review; báo cáo
+không gán cho chúng precision, recall hay F1.
+
+\section{Cơ sở nghiên cứu và cách kế thừa}
+\subsection{Yêu cầu chất lượng và phân tích trade-off}
+ISO/IEC 25010:2023 cung cấp mô hình chất lượng sản phẩm gồm chín characteristics
+\cite{ISO25010}. Studio dùng các nhãn Functional suitability, Performance
+efficiency, Compatibility, Interaction capability, Reliability, Security,
+Maintainability, Flexibility và Safety trong vocabulary hiện tại. Một NFR có
+thể liên quan nhiều nhãn; việc gán nhãn vẫn phải xác định đúng component chịu
+trách nhiệm và điều kiện của nghĩa vụ.
+
+ATAM cung cấp nền tảng cho phân tích rủi ro và đánh đổi kiến trúc theo mục tiêu
+chất lượng \cite{ATAM}. Báo cáo về architectural tactics của SEI làm rõ cấu trúc
+scenario sáu phần và mối liên hệ giữa yêu cầu với quyết định thiết kế
+\cite{Tactics}. Studio kế thừa cách tổ chức vấn đề này. Năm trục điểm, các hệ số
+mặc định và hai công thức cộng bound của Studio là phần thiết kế riêng của dự án.
+
+Cortellessa và cộng sự nghiên cứu tối ưu nhiều mục tiêu trên các mô hình phần
+mềm, sử dụng các mô hình đánh giá chất lượng và NSGA-II \cite{ManyObjective}.
+Nguồn này cho thấy cần có hàm đánh giá rõ ràng cho từng mục tiêu. Studio hiện
+dùng chi phí thiết kế và bound có điều kiện; chưa triển khai NSGA-II, LQN hoặc
+mô hình reliability của nghiên cứu đó.
+
+\subsection{Từ văn bản yêu cầu đến quan hệ có thể review}
+EARS tổ chức câu yêu cầu theo những cấu trúc có trigger, trạng thái và phản hồi
+\cite{EARS}. Nghiên cứu requirements smells mô tả các dấu hiệu cần được xem lại
+trong văn bản yêu cầu \cite{Smells}. Hai hướng này phù hợp với việc tách chủ thể,
+hành vi, điều kiện và từ chỉ nghĩa vụ trước khi gán tác động kiến trúc.
+Studio chưa được đánh giá như một parser EARS hoặc một bộ phát hiện smells.
+
+Cleland-Huang và cộng sự nghiên cứu phát hiện, phân loại NFR và việc điều chỉnh
+classifier khi đổi tập dữ liệu \cite{NFRClassification}. Với bài toán hiện tại,
+phát hiện NFR, gán nhãn ISO và ánh xạ component là ba quyết định khác nhau.
+Studio nhận loại FR/NFR từ input; không tuyên bố model đã tự xây dựng đầy đủ
+catalog component hoặc tự phân loại toàn bộ tài liệu đầu vào.
+
+TraceLLM nghiên cứu trace links bằng LLM với thiết kế prompt và đánh giá trên
+các dataset cụ thể \cite{TraceLLM}. Curto và cộng sự xem xét pipeline nhiều LLM
+và đánh giá với con người \cite{Curto}. Chúng là cơ sở để tổ chức trace và đặt
+câu hỏi đánh giá. Studio hiện dùng local qwen3:4b cùng review; không chuyển
+metric của hai nghiên cứu này sang kết quả của dự án.
+
+\subsection{Ràng buộc, tối ưu và giải thích xung đột}
+Wagstaff và Cardie đưa ra ràng buộc must-link/cannot-link trong clustering
+\cite{Wagstaff}. Studio dùng ý nghĩa cùng nhóm và khác nhóm, rồi bổ sung policy
+kiến trúc cho giao dịch cục bộ và kho dữ liệu. Lý thuyết MUS/MCS và weighted
+partial MaxSAT giúp phân biệt giải thích xung đột với chọn sửa đổi có chi phí
+\cite{MARCO,WPM2}. QuickXplain là một hướng giải thích cho các hệ quá ràng buộc
+\cite{QuickXplain}. Repo chưa triển khai MARCO, WPM2 hoặc QuickXplain; phần chẩn
+đoán hiện dùng closure đồ thị, liệt kê tập vi phạm nhỏ và CP-SAT có giới hạn.
+
+Bài mô tả CP-SAT-LP và tài liệu OR-Tools cung cấp nền tảng solver, biến integer,
+channeling và nghĩa của solver status \cite{CPSAT,ORToolsStatus,ORToolsModel,ORToolsChannel}.
+Tính đúng của cách mã hóa năm trục phải được kiểm riêng trong repo. Việc sử dụng
+một solver đã được nghiên cứu không tự chứng minh rằng hàm mục tiêu kiến trúc
+đã được hiệu chuẩn.
+
+\subsection{Bất định, mục tiêu tham chiếu và bằng chứng}
+Bertsimas--Sim nghiên cứu tối ưu robust và mức bảo thủ trước dữ liệu bất định
+\cite{Robust}. Studio sử dụng một tập mode rời rạc do reviewer khai báo; chưa
+triển khai ngân sách bất định \(\Gamma\) hoặc bảo đảm xác suất từ bài báo.
+Wierzbicki đặt nền tảng cho sử dụng mục tiêu tham chiếu trong tối ưu đa mục tiêu
+\cite{ReferenceObjectives}. Chế độ target của Studio tham khảo hướng này,
+nhưng positive excess được clip, làm tròn lên và xếp từ điển là policy riêng;
+không nhận là một phép tái lập đầy đủ achievement scalarizing function (ASF).
+
+Khảo sát của Barr và cộng sự phân biệt specification, metamorphic testing và
+human oracle \cite{Oracle}. Các hướng dẫn thực nghiệm LLM nhấn mạnh vai trò của
+model version, prompt, trace và giới hạn đánh giá \cite{LLMGuidelines}. Chúng
+được dùng để tổ chức bằng chứng tái lập; checklist và hash không thay thế nhãn
+ngữ nghĩa độc lập.
+
+\section{Mô hình đầu vào, đầu ra và nguồn gốc dữ liệu}
+\subsection{Đầu vào hình thức}
+Đặt đầu vào ở revision \(t\) là
+\begin{equation}
+ I^{(t)}=(V,E,D,R,A,M,\Pi,\mathcal{S}).
+\end{equation}
+Trong đó \(V=\{v_1,\ldots,v_n\}\) là catalog component; \(E\) là tương tác có hướng;
+\(D\) là các kho; \(R\) là yêu cầu có ID; \(A(v)\) là tập mục tiêu/characteristics
+của component; \(M\) là mode và các điều kiện đã khai báo; \(\Pi\) là policy
+cùng/tách nhóm cùng quyền sửa; \(\mathcal{S}\) là tập scenario đã review.
+Studio nhận \(1\leq n\leq50\). Các giới hạn này thuộc đường chạy Studio, không
+mở rộng giới hạn tối đa tám responsibility IDs của protocol P2.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Các trường đầu vào và ý nghĩa của chúng}
+\begin{tabularx}{\textwidth}{L{2.5cm}YY}
+\toprule
+Đối tượng & Nội dung cần có & Cách sử dụng\\ \midrule
+Component & ID, tên, tập characteristics, source IDs liên quan & Đơn vị được phân nhóm; vị trí kéo thả chỉ là layout\\
+Requirement & ID, văn bản, loại FR/NFR, scope khai báo & Nguồn để trích xuất, review và truy vết\\
+Interaction & Hai đầu, mode, mức ảnh hưởng \(w_e\), căn cứ & Chi phí mềm; có cờ giao dịch cục bộ riêng\\
+Data store & Thành viên \(V_d\), policy, trọng số \(w_d\) & Giữ chung bắt buộc hoặc tính chi phí chia kho\\
+Review/policy & Action, rationale, actor, provenance, digest & Quyết định nào được áp dụng và có còn khớp revision\\
+Quality scenario & Sáu phần, path/scope, target, giả định & Profile hoặc mục tiêu dự đoán có điều kiện\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Một điểm quan trọng là catalog component được cung cấp trước. LLM chọn
+\emph{component ứng viên từ catalog} cho một nghĩa vụ, không tự xác lập danh
+sách component production từ một văn bản bất kỳ. Requirement có scope khai
+báo cũng chưa có nghĩa allocation ISO đã được xác nhận.
+
+\subsection{Danh tính của một mục tiêu chất lượng}
+Với NFR \(r\) và nhãn ISO \(\ell\), Studio tạo khóa mục tiêu
+\begin{equation}
+ a=(\operatorname{root}(r),\ell).
+\end{equation}
+Hai yêu cầu khác ID cùng mang nhãn Reliability vẫn là hai mục tiêu khác nhau,
+vì có thể khác trigger, ngưỡng hoặc scope. Chỉ khi reviewer xác nhận chúng là
+cùng mục tiêu qua \code{duplicate_of}, chúng mới dùng chung root và không làm
+tăng điểm hai lần. Các source IDs gốc vẫn được giữ để truy vết.
+
+Nếu \(A_{\mathrm{manual}}(v)\) là đặc tính nhập trực tiếp và
+\(S_{r,\ell}\subseteq V\) là scope allocation đã được áp dụng, tập mục tiêu là
+\begin{equation}
+ A(v)=A_{\mathrm{manual}}(v)\;\cup\;
+ \{(\operatorname{root}(r),\ell):v\in S_{r,\ell},\ r=\operatorname{root}(r)\}.
+\end{equation}
+Đặc tính nghiệp vụ tự do, chẳng hạn ``Trải nghiệm khách hàng'', vẫn được giữ
+bên cạnh vocabulary ISO. Công cụ không giả chúng là các nhãn ISO chuẩn.
+
+\subsection{Đầu ra}
+Đầu ra chính là tập phương án \(P\), mỗi phương án có assignment component
+\(\to\) Quantum, vector chi phí, điểm/thứ hạng, scope Pareto, cost drivers,
+characteristics theo Quantum, routing của tương tác và Quality Profiles.
+Người dùng chọn phương án đang vẽ; phương án được khuyến nghị được lưu riêng.
+Checkpoint giữ input, proposal, quyết định và view để tải lại.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Nguồn gốc bằng chứng được phân biệt trong báo cáo}
+\begin{tabularx}{\textwidth}{L{4.0cm}Y}
+\toprule
+Nguồn & Cách đọc\\ \midrule
+Source requirement & Văn bản đầu vào có ID/span; có thể do stakeholder hoặc tác giả fixture cung cấp\\
+LLM proposal & Claim/frame do model trả; còn cần kiểm và review\\
+Deterministic transformation & Tra span, chuẩn hóa role IDs, tạo vector, nhóm và export\\
+Architectural policy & Trọng số, hard rule, hướng ưu tiên và mô hình bound được khai báo\\
+Human decision & Quyết định do người dùng review; actor là nhãn phiên, không là chứng thực danh tính\\
+Prepared fixture & Input, oracle, bound hoặc quyết định thử do tác giả/agent chuẩn bị\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\status{SOURCE\_BACKED} chỉ xác nhận reference/span còn khớp, không chứng minh
+cách diễn giải đúng. \status{APPROVED} ghi một quyết định review, không phải
+phép đo thực nghiệm. Khi thiếu bằng chứng, trạng thái UNKNOWN, UNRESOLVED,
+NOT\_MEASURED hoặc INSUFFICIENT\_EVIDENCE phải được giữ đúng trường dữ liệu.
+
+\section{Pipeline xử lý từ input đến quyết định}
+\subsection{Mười bước logic của đường chạy Studio}
+Bảng~\ref{tab:pipeline} phân rã đường chạy hiện tại thành mười bước để giải
+thích dữ liệu biến đổi ở đâu. Đây là cách trình bày logic của báo cáo, không
+khẳng định UI gọi nguyên pipeline mười stage của \code{research_app.py}.
+
+\begin{longtable}{L{0.9cm}L{3.2cm}L{6.0cm}L{4.6cm}}
+\caption{Input, phép xử lý và output của từng bước}\label{tab:pipeline}\\
+\toprule Bước & Input & Xử lý & Output\\ \midrule\endfirsthead
+\toprule Bước & Input & Xử lý & Output\\ \midrule\endhead
+1 & Sơ đồ và yêu cầu & Kiểm schema, ID, membership; phân biệt layout với dữ liệu bài toán & Architecture có revision\\
+2 & Requirement được chọn & Chọn task QUALITY, INTERACTION hoặc SEPARATION; tạo request theo catalog hiện hành & Prompt/schema và source/catalog digest\\
+3 & Request local & Gọi qwen3:4b; giữ raw request/response, phiên bản model và trạng thái lỗi & Proposal hoặc run thất bại có trace\\
+4 & Proposal và nguồn & Kiểm ID, quote/span, frame, scope, duplicate và revision & Bản nháp cùng danh sách issue\\
+5 & Bản nháp & Người dùng approve/correct/reject/defer, ghi rationale và provenance & Quyết định và payload được áp dụng riêng\\
+6 & Quyết định hiện hành & Dựng allocation, mode và policy; kiểm stale/protected rule; hợp nhất mục tiêu đã review & \(A(v)\), hard constraints và các giả định\\
+7 & Bài toán đã chốt & Liệt kê hoặc CP-SAT; lọc hard rules; tính năm chi phí và mục tiêu tùy chọn & Tập nghiệm và metadata tìm kiếm\\
+8 & Nghiệm hợp lệ & Xét dominance, xếp theo ưu tiên, chọn các phương án khác nhau & A/B/C với nhãn Pareto đúng phạm vi\\
+9 & Assignment đang xem & Hợp characteristics theo nhóm; xác định cạnh nội bộ/crossing; tính profile có căn cứ & Sơ đồ, interaction hypotheses, Quality Profiles\\
+10 & Lựa chọn và revision & Lưu review/JSON/checkpoint; sửa input và tính lại khi cần & Chuỗi truy vết trước--sau có thể tải lại\\
+\bottomrule
+\end{longtable}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=11mm and 6mm,
+  b/.style={draw=accent,fill=pale,rectangle,align=left,text width=4.35cm,minimum height=1.28cm,inner sep=7pt,font=\small},
+  a/.style={-{Stealth[length=2.2mm]},thick,draw=ink}]
+\node[b] (i) {\textbf{Input}\\Component, requirement, characteristic, cạnh và kho};
+\node[b,right=of i] (l) {\textbf{LLM proposal}\\Claim/frame và raw trace; chưa vào optimizer};
+\node[b,right=of l] (g) {\textbf{Guard}\\Nguồn, revision, role, scope và xung đột};
+\node[b,below=of g] (h) {\textbf{Human Review}\\Approve, correct, reject hoặc defer};
+\node[b,left=of h] (o) {\textbf{Constraints + optimizer}\\Hard rules, năm chi phí, Pareto và ranking};
+\node[b,left=of o] (v) {\textbf{Output + lựa chọn}\\Quantum, đặc tính, interaction, profile và export};
+\draw[a] (i)--(l); \draw[a] (l)--(g); \draw[a] (g)--(h);
+\draw[a] (h)--(o); \draw[a] (o)--(v);
+\draw[a] (v.north)--node[right,font=\scriptsize]{revision}(i.south);
+\end{tikzpicture}
+\caption{Luồng nhân quả. Vòng lặp trở về input sau một thay đổi được ghi nhận;
+phản hồi LLM không có đường đi tắt qua review.}
+\end{figure}
+
+\subsection{LLM nhận gì và trả gì?}
+DIRECT \status{@2} gửi các requirement và catalog trong một lượt trích xuất.
+SENTENCE \status{@3} tách nguồn thành các unit có địa chỉ. Lượt đầu đề xuất claim;
+mỗi claim tiếp theo có một lời gọi đọc frame riêng từ đúng unit. Với \(c\) claim
+hợp lệ để xử lý, số lời gọi dự kiến của một query thành công là
+\begin{equation}
+ N_{\mathrm{call}}=1+c,\qquad 0\leq c\leq24.
+\end{equation}
+Một lần chọn tối đa tám requirement; đường SENTENCE giới hạn 24 unit và 24 claim.
+Nếu vi phạm giới hạn hoặc một stage lỗi, trace lỗi được giữ, không tự ghép
+một kết quả chuẩn bị sẵn để thay response.
+
+Trong lượt QUALITY R10, system prompt yêu cầu đọc độc lập từng unit, cho phép
+claims rỗng khi nguồn không hỗ trợ, lấy component trực tiếp chịu trách nhiệm
+và tránh lấy component chỉ xuất hiện trong bối cảnh lỗi. Prompt chứa catalog
+ID/tên và schema, đồng thời coi văn bản nguồn là dữ liệu, không là chỉ dẫn.
+Chẳng hạn, response time được gợi ý thuộc Performance efficiency, nhưng việc
+gắn nhãn vẫn phải có nghĩa vụ tương ứng trong nguồn. Đây là tóm lược prompt
+thực tế; toàn bộ request được giữ ở artifact thay vì viết lại thành một prompt
+minh họa rồi nhận là model đã dùng nó.
+
+Prompt khai báo rõ tác vụ, danh mục ID được phép dùng, văn bản nguồn, schema
+và yêu cầu giữ những mệnh đề ngoài phạm vi hoặc chưa rõ để review. Schema được
+gửi tới Ollama trong trường format, đồng thời được mô tả trong prompt theo
+hướng dẫn structured outputs \cite{OllamaStructured}. Nghiên cứu GCD phân biệt
+khả năng sinh đúng cấu trúc với nội dung NLP \cite{GCD}; Studio dùng cơ chế
+schema của Ollama, chưa tái lập GCD của bài báo.
+
+Frame có subject, action, object, condition, modality, statement kind, effect
+và các role IDs. Với QUALITY, model đề xuất nhãn ISO cùng component IDs.
+Với INTERACTION, đầu ra nêu caller, callee, mode và giao dịch cục bộ.
+Với SEPARATION, đầu ra nêu cặp component cần khác nhóm. Các task được tách
+để tránh diễn giải một câu mô tả workflow thành nghĩa vụ chất lượng hoặc hard rule.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Các tín hiệu được đối chiếu khi review tương tác}
+\begin{tabularx}{\textwidth}{YY}
+\toprule
+Nội dung nguồn & Diễn giải cần kiểm trước khi áp dụng\\ \midrule
+Bên gọi phải chờ kết quả hoặc hoàn tất của bên nhận & Có căn cứ cho effect WAIT\_COMPLETION và mode SYNC\\
+Bên gọi được ACK/trả trước khi bên nhận hoàn tất & Có căn cứ cho RETURN\_BEFORE\_COMPLETION và mode ASYNC\\
+Chỉ mô tả thứ tự A rồi B & WORKFLOW\_ONLY; chưa đủ quyết định SYNC/ASYNC\\
+Yêu cầu cùng một giao dịch cục bộ & Review LOCAL\_ATOMIC\_TRANSACTION, sinh must-link riêng\\
+Chỉ nói dữ liệu nhất quán hoặc cùng dùng một kho & Cần làm rõ consistency/ownership; không tự suy ra giao dịch cục bộ\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Đây là các cách diễn giải để người review đối chiếu với clause và điều kiện,
+không phải các từ khóa tự chứng minh semantics của một tương tác.
+
+Trong SENTENCE, quote được tra từ span nguồn bằng mã xác định; claim và frame
+vẫn là hai bản nháp LLM. Role IDs/disposition được chuẩn hóa từ những trường
+đó. Hai lời gọi không tạo thành hai đánh giá độc lập và quote khớp tuyệt đối
+không chứng minh claim được nguồn hỗ trợ về nghĩa.
+
+\subsection{Guard và review}
+Guard đối chiếu ID với catalog, kiểm span, source hash và những trường frame
+phải trích nguyên văn. Nó giữ lại các trường hợp frame/scope mâu thuẫn, phủ định
+bị chuyển thành nghĩa vụ, duplicate payload, citation cũ hoặc mode chưa đủ căn cứ.
+Các kiểm tra này là điều kiện kỹ thuật; vẫn có thể có proposal không issue
+nhưng sai condition hoặc bỏ sót nghĩa vụ.
+
+Review có bốn action. APPROVE giữ nội dung gốc nếu đáp ứng điều kiện áp dụng.
+CORRECT lưu nội dung được sửa trong applied, giữ raw proposal riêng; phần suy
+diễn ngoài nguồn phải được đánh dấu và giải thích. REJECT và DEFER giữ đầu vào
+bộ giải như trước. Nếu reviewer bổ sung một mệnh đề model đã bỏ sót, record đó
+ghi nguồn quyết định reviewer, không ghi công cho model.
+
+Trước khi áp dụng một proposal \(p\), hệ thống cần kiểm ít nhất sự đồng nhất
+phiên bản và sự tồn tại của quyết định thích hợp:
+\begin{equation}
+ \operatorname{apply}(p)\Longrightarrow
+ \operatorname{current}(p,I^{(t)})\land
+ \operatorname{eligible}(p)\land
+ \operatorname{reviewed}(p).
+\end{equation}
+Biểu thức này mô tả gate của phần mềm, không phải một định lý về entailment.
+Sửa nguồn, scope hoặc catalog làm căn cứ liên quan hết hiệu lực; xác nhận
+mới cần được ghi bằng revision, không chỉ sửa một status trong raw run.
+
+\section{Ràng buộc cứng và miền nghiệm}
+\subsection{Một phân hoạch hợp lệ là gì?}
+Một phương án là phân hoạch \(P=\{Q_1,\ldots,Q_K\}\) của \(V\):
+\begin{equation}
+ Q_k\ne\varnothing,\quad
+ Q_k\cap Q_h=\varnothing\ (k\ne h),\quad
+ \bigcup_{k=1}^{K}Q_k=V.
+\end{equation}
+Đặt \(g_P(v)\) là chỉ số Quantum chứa \(v\), và
+\begin{equation}
+ z_{ij}(P)=\ind{g_P(v_i)\ne g_P(v_j)},\qquad
+ s_{ij}(P)=1-z_{ij}(P).
+\end{equation}
+Như vậy một component xuất hiện đúng một lần. Chỉ số nhóm không mang ngữ nghĩa:
+đổi tên Q1 thành Q2 không tạo kiến trúc mới.
+
+\subsection{Ba loại hard constraint hiện hành}
+Gọi \(E_{\mathrm{tx}}\) là các cạnh được khai báo giao dịch cục bộ,
+\(D_{\mathrm{keep}}\) là kho KEEP\_SHARED và \(H_{\mathrm{apart}}\) là các cặp
+bắt buộc tách. Các điều kiện là
+\begin{align}
+ z_{ij}(P)&=0 && \forall(i,j)\in E_{\mathrm{tx}},\\
+ g_P(u)&=g_P(v) && \forall d\in D_{\mathrm{keep}},\quad u,v\in V_d,\\
+ z_{ij}(P)&=1 && \forall(i,j)\in H_{\mathrm{apart}}.
+\end{align}
+Tập nghiệm khả thi là
+\begin{equation}
+ \F(I)=\{P\in\PP(V): P\models h\ \text{với mọi }h\in\HH(I)\}.
+\end{equation}
+
+Ba điều kiện này xuất phát từ input và policy đã khai báo. SYNC thông thường
+\emph{không} thuộc \(E_{\mathrm{tx}}\) chỉ vì nó đồng bộ: nó được phép qua ranh
+giới với chi phí mềm. ASYNC cũng không tự sinh cannot-link. Policy này cho phép
+nghiên cứu trade-off thay vì mặc định gom mọi SYNC và tách mọi ASYNC.
+
+Tương tự, characteristic không phải hard constraint. Một Quantum có thể chịu
+nhiều mục tiêu, và một mục tiêu có thể được nhiều Quantum cùng phụ trách.
+Quan hệ một--một là một cấu hình đáng xem xét theo chi phí spread/mix, chưa là
+điều kiện bắt buộc hoặc dấu hiệu tự động của kiến trúc tốt nhất.
+
+\subsection{Closure và giải thích INFEASIBLE}
+Hệ thống lấy closure của các quan hệ cùng nhóm. Nếu \(a\) cùng \(b\), \(b\) cùng
+\(c\), thì mọi nghiệm phải đặt \(a,b,c\) trong một block. Nếu đồng thời có
+cannot-link giữa hai thành viên của block, ta có chứng cứ xung đột trực tiếp.
+Đường đi cùng nhóm ngắn nhất cùng cạnh bắt buộc tách tạo lời giải thích có thể đọc.
+
+Khi \(\F(I)=\varnothing\), đổi trọng số không giúp tạo nghiệm. Một tập sửa
+\(R_h\subseteq\HH\) khôi phục tính khả thi nếu
+\begin{equation}
+ \exists P:\ P\models \HH\setminus R_h.
+\end{equation}
+Tập sửa tối thiểu theo bao hàm còn thỏa
+\begin{equation}
+ \forall R_h'\subsetneq R_h:\quad
+ \nexists P:\ P\models\HH\setminus R_h'.
+\end{equation}
+Nếu \(H_{\mathrm{protected}}\) là quy tắc được bảo vệ thì
+\(R_h\cap H_{\mathrm{protected}}=\varnothing\). Với chi phí sửa dương \(c_h\)
+do reviewer đặt, thứ tự gợi ý là
+\begin{equation}
+ \left(\sum_{h\in R_h}c_h,\ |R_h|,\ \operatorname{signature}(R_h)\right).
+\end{equation}
+Tối thiểu theo bao hàm không có nghĩa ít phần tử nhất. Tổng \(c_h\) là ưu tiên
+review được khai báo, chưa là tiền hay thời gian nghiệp vụ đã đo.
+
+Bộ nhỏ lấy các tập vi phạm từ mọi phân hoạch rồi loại các tập có tập con đã đủ.
+Bộ lớn dùng bounded CP-SAT để tìm một số phương án sửa; không gọi đó là toàn bộ
+MCS. What-if được mô phỏng trên bản riêng. Chỉ sau một quyết định áp dụng mới
+cập nhật input; quy tắc được bảo vệ không bị nới âm thầm.
+
+\section{Đầy đủ công thức chi phí và xếp hạng}
+\subsection{Năm chi phí thiết kế}
+Đặt \(E_S\) là các cạnh SYNC đã xác định, \(E_A\) là ASYNC đã xác định, \(w_e\)
+là mức ảnh hưởng cạnh và \(w_d\) là trọng số kho. Mỗi trục đo một đơn vị cấu trúc
+của mô hình, chưa mang đơn vị ms, phần trăm lỗi hoặc chi phí tài chính.
+
+\paragraph{SYNC qua ranh giới.}
+\begin{equation}\label{eq:sync}
+ f_S(P)=\sum_{(i,j)\in E_S}w_{ij}z_{ij}(P).
+\end{equation}
+SYNC nội bộ không góp vào trục này. Hai cạnh crossing có ảnh hưởng khác nhau
+được phân biệt bằng \(w_{ij}\), không bằng việc giả định mọi lần gọi có cùng latency.
+
+\paragraph{Chia dữ liệu.}
+Gọi \(k_d(P)=|\{g_P(v):v\in V_d\}|\). Khi đó
+\begin{equation}\label{eq:data}
+ f_D(P)=\sum_{d\in D}w_d\bigl(k_d(P)-1\bigr).
+\end{equation}
+Kho ở một nhóm có chi phí 0; kho trải qua ba nhóm góp \(2w_d\). KEEP\_SHARED
+đã được lọc bằng hard rule, nên trong nghiệm hợp lệ luôn có \(k_d=1\).
+Chi phí của SPLITTABLE biểu diễn gánh nặng thiết kế cần xem xét, không chứng
+minh có sẵn replication protocol hoặc schema migration.
+
+\paragraph{ASYNC giữ chung.}
+\begin{equation}\label{eq:async}
+ f_A(P)=\sum_{(i,j)\in E_A}w_{ij}\bigl(1-z_{ij}(P)\bigr).
+\end{equation}
+Trục này khuyến khích xem xét cơ hội tách tại ranh giới ASYNC. Nó không tuyên bố
+rằng giữ ASYNC trong cùng nhóm là sai hoặc tách ra luôn cải thiện hệ thống.
+
+\paragraph{Mục tiêu rải qua nhiều Quantum.}
+Với \(V_a=\{v:a\in A(v)\}\) và \(k_a(P)=|\{g_P(v):v\in V_a\}|\):
+\begin{equation}\label{eq:spread}
+ f_{\mathrm{spread}}(P)=\sum_{a:V_a\ne\varnothing}\bigl(k_a(P)-1\bigr).
+\end{equation}
+Khóa \(a\) chứa NFR root cùng nhãn ISO. Nhờ vậy, hai yêu cầu cùng nhãn nhưng
+khác nghĩa không vô tình được tính thành một mục tiêu duy nhất.
+
+\paragraph{Quantum trộn nhiều mục tiêu.}
+Gọi \(L_k(P)=\bigcup_{v\in Q_k}A(v)\). Khi đó
+\begin{equation}\label{eq:mix}
+ f_{\mathrm{mix}}(P)=\sum_{k=1}^{K}\max(0,|L_k(P)|-1).
+\end{equation}
+Nhóm không có nhãn hoặc chỉ một nhãn có chi phí 0. Nhóm có ba mục tiêu góp 2.
+Công thức đếm số mục tiêu cùng phụ trách, chưa đo mức cohesive về chức năng.
+
+\subsection{Điểm trọng số và ví dụ tính tay}
+Vector chi phí và điểm thiết kế là
+\begin{align}
+ \symbf f(P)&=(f_S,f_D,f_A,f_{\mathrm{spread}},f_{\mathrm{mix}}),\\
+ J(P;\symbf\lambda)&=\symbf\lambda^\top\symbf f(P),
+ \qquad \symbf\lambda\geq0.
+\end{align}
+Mặc định \(\symbf\lambda=(3,6,1,2,2)\), tức
+\begin{equation}\label{eq:default}
+ J(P)=3f_S+6f_D+f_A+2f_{\mathrm{spread}}+2f_{\mathrm{mix}}.
+\end{equation}
+Đây là policy của Studio; các nguồn ATAM, ISO hoặc CP-SAT không xác nhận bộ
+hệ số này tối ưu cho nghiệp vụ. UI cho phép đặt lại trọng số; cost drivers
+ghi từng cạnh, kho hoặc mục tiêu đã tạo số hạng trong tổng.
+
+Các khoản đóng góp và chênh lệch dùng để hiển thị so sánh được tính bằng
+\begin{equation}
+ d_j(P)=\lambda_jf_j(P),\quad
+ \Delta f_j=f_j(P_B)-f_j(P_A),\quad
+ \Delta J=J(P_B)-J(P_A).
+\end{equation}
+Các thanh điểm trong UI dùng \(d_j\); các ô chênh lệch dùng \(\Delta f_j\),
+không lẫn số đơn vị với số điểm sau nhân hệ số. Trong mẫu Ticket ban đầu,
+P031 có vector \((0,0,1,1,1)\), do đó:
+\begin{equation}
+ J(P031)=3(0)+6(0)+1(1)+2(1)+2(1)=5.
+\end{equation}
+P011 có vector \((0,1,0,0,0)\), nên \(J(P011)=6\).
+P031 giữ ASYNC CREATE--ROUTE chung và chịu spread/mix; P011 tách Ticket DB
+nhưng giảm ba khoản kia. Chênh lệch 5 và 6 là một đánh đổi cấu trúc rõ ràng,
+không phải kết luận rằng phương án đầu sẽ nhanh hơn một đơn vị thời gian.
+
+\subsection{Pareto và các thứ tự ưu tiên}
+Với mọi trục cần giảm, \(P_1\) trội \(P_2\), ký hiệu \(P_1\prec P_2\), nếu
+\begin{equation}
+ \forall j:\ f_j(P_1)\leq f_j(P_2),
+ \qquad \exists j:\ f_j(P_1)<f_j(P_2).
+\end{equation}
+Biên Pareto của một tập \(X\) là
+\begin{equation}
+ \operatorname{ND}(X)=\{P\in X:\nexists P'\in X,\ P'\prec P\}.
+\end{equation}
+Với bộ nhỏ, \(X=\F(I)\). Với bộ lớn, \(X\) chỉ là pool đã tìm, được ghi
+\status{FOUND\_POOL}; không được suy biên này là Pareto toàn cục.
+
+Ba key xếp hạng thiết kế hiện hành, so theo thứ tự từ trái sang phải, là
+\begin{align}
+ K_W(P)&=(J(P),K,\operatorname{ID}(P)),\\
+ K_S(P)&=(f_S(P),f_A(P),J(P),K,\operatorname{ID}(P)),\\
+ K_C(P)&=(f_{\mathrm{spread}}(P),f_{\mathrm{mix}}(P),J(P),K,\operatorname{ID}(P)).
+\end{align}
+Các key tương ứng WEIGHTED, SYNC\_FIRST và CHARACTERISTIC\_FIRST. ID chỉ là cách
+phá hòa xác định. Trong CP-SAT, proof của objective chính không tự bao hàm proof
+ID tie toàn cục.
+
+UI chọn tối đa ba phân hoạch khác nhau. Nếu biên có ít hơn ba nhưng tập khả thi
+còn phương án khác, UI có thể bổ sung ứng viên ngoài Pareto và ghi dominator.
+Nếu chỉ còn ít nghiệm hoặc vô nghiệm, số thẻ phải phản ánh dữ liệu thực tế.
+Phương án đang vẽ do radio của người dùng điều khiển; khuyến nghị không tự
+ghi đè một lựa chọn còn hợp lệ.
+
+\subsection{UNKNOWN và khoảng chi phí}
+Với cạnh chưa xác định \(e=(i,j)\), reviewer có thể khai báo tập mode
+\(\mathcal M_e\subseteq\{\mathrm S,\mathrm A\}\) theo điều kiện.
+Khi chưa có căn cứ hiện hành, tập giả thuyết mặc định gồm cả hai.
+Đóng góp của cạnh dưới một mode là
+\begin{equation}
+ c_e(P,m)=
+ \begin{cases}
+ w_e\lambda_S z_{ij}(P), & m=\mathrm S,\\
+ w_e\lambda_A(1-z_{ij}(P)), & m=\mathrm A.
+ \end{cases}
+\end{equation}
+Đặt \(J_0(P)\) là điểm năm trục chỉ từ các mode đã xác định cùng chi phí
+dữ liệu/characteristics. Nếu các lựa chọn mode giữa các cạnh độc lập, hai đầu
+mút chính xác cho một phân hoạch cố định là
+\begin{align}
+ L(P)&=J_0(P)+\sum_{e\in E_U}\min_{m\in\mathcal M_e}c_e(P,m),\\
+ U(P)&=J_0(P)+\sum_{e\in E_U}\max_{m\in\mathcal M_e}c_e(P,m).
+\end{align}
+Điểm có UNKNOWN không được hiểu là đã giải quyết nghĩa của cạnh đó chỉ vì
+vector đã biết chưa cộng chi phí mode. Chế độ bảo thủ chọn key
+\begin{equation}
+ K_U(P)=(U(P),L(P),K,\operatorname{ID}(P)).
+\end{equation}
+Bộ nhỏ xét key này trên toàn bộ \(\F(I)\), không chỉ Pareto của các cạnh đã biết.
+Với nhiều condition dùng cùng mode, số condition không phải xác suất của mode.
+Khoảng \([L,U]\) không phải confidence interval hoặc khoảng tin cậy thống kê.
+
+Ví dụ đổi cạnh CREATE--ROUTE của mẫu thành UNKNOWN: P031 có \(J_0=4\), cạnh
+nội bộ góp 0 nếu SYNC và 1 nếu ASYNC, nên \([L,U]=[4,5]\). P011 có \(J_0=6\),
+cạnh crossing góp 3 nếu SYNC và 0 nếu ASYNC, nên \([L,U]=[6,9]\).
+Lựa chọn biên trên ưu tiên P031 trong hai phương án này.
+
+\section{Tìm kiếm và mã hóa CP-SAT}
+\subsection{Liệt kê đầy đủ ở kích thước nhỏ}
+Số phân hoạch của \(n\) phần tử là Bell number \(B_n\):
+\begin{equation}
+ B_0=1,\qquad B_{n+1}=\sum_{k=0}^{n}\binom{n}{k}B_k.
+\end{equation}
+Do đó \(B_6=203\), \(B_8=4\,140\), \(B_9=21\,147\).
+Studio liệt kê đến tám component. Mỗi phân hoạch được lọc bằng cùng hàm kiểm
+hard constraints, sau đó tính từng cost driver, Pareto và ranking. Việc đếm đủ
+203 cách chia ở mẫu sáu component cho phép nói về toàn bộ tập khả thi của
+\emph{mô hình đó}; chưa là toàn bộ các quyết định kiến trúc ngoài mô hình.
+
+\subsection{Biến phân hoạch ở kích thước lớn}
+Sau closure must-link, giả sử còn \(b\) block. Với block \(i=0,\ldots,b-1\),
+biến \(g_i\) dùng restricted-growth labeling:
+\begin{equation}
+ g_0=0,\quad 0\leq g_i\leq i,\quad
+ g_i\leq1+\max_{j<i}g_j.
+\end{equation}
+Cách này loại các bản biểu diễn chỉ khác tên nhóm. Đặt biến membership
+\(x_{ik}\in\{0,1\}\) với \(x_{ik}=1\Leftrightarrow g_i=k\).
+Channeling hai chiều được mã hóa bằng reified equality/inequality;
+\(\sum_kx_{ik}=1\).
+
+Với một tập block \(T\), đặt
+\begin{equation}
+ p_{T,k}=\max_{i\in T}x_{ik},\qquad
+ u_k=p_{\{0,\ldots,b-1\},k},\qquad K=\sum_k u_k.
+\end{equation}
+Do đó \(k_d=\sum_k p_{T_d,k}\) và \(k_a=\sum_k p_{T_a,k}\).
+Cạnh dùng biến \(s_{ij}\Leftrightarrow g_i=g_j\).
+Các biểu thức này tái tạo (\ref{eq:sync})--(\ref{eq:spread}) trực tiếp.
+
+Với \(y_{ak}=p_{T_a,k}\), số nhãn của nhóm là \(\sum_a y_{ak}\).
+Đặt \(q_k=1\) nếu nhóm có ít nhất một component mang nhãn. Khi đó công thức
+mix được mã hóa tương đương bằng
+\begin{equation}
+ f_{\mathrm{mix}}=\sum_{a,k}y_{ak}-\sum_kq_k.
+\end{equation}
+Nhóm không có nhãn cho \(0-0\); nhóm có \(t>0\) nhãn cho \(t-1\).
+Không được thay \(\sum q_k\) bằng tổng số nhóm nếu có nhóm không mang nhãn.
+
+\subsection{Objective, proof và giới hạn thời gian}
+Với các đại lượng integer \(h_j\in[0,U_j]\), việc ghép một thứ tự từ điển bằng
+mixed radix có dạng
+\begin{equation}
+ \Phi=h_1\prod_{j=2}^{m}(U_j+1)+h_2\prod_{j=3}^{m}(U_j+1)+\cdots+h_m.
+\end{equation}
+Repo chỉ ghép khi bounds an toàn, kiểm overflow và tính lại chi phí của mỗi
+nghiệm bằng Python. Chế độ target ở phần sau dùng nhiều lần solve tuần tự
+cho các tầng ưu tiên để tránh một hệ số ghép quá lớn.
+
+Search có seed khả thi, thời hạn tối đa theo cấu hình, một worker và seed
+ngẫu nhiên cố định 611 trong các run được báo cáo. Các objective phụ tạo
+những lựa chọn trade-off trong pool. OPTIMAL chỉ chứng minh objective của
+lần solve tương ứng; FEASIBLE có nghiệm nhưng chưa có proof; UNKNOWN chưa
+kết luận được. Timeout không phải INFEASIBLE \cite{ORToolsStatus}.
+Nếu đã có seed hợp lệ, timeout giữ seed/ứng viên và ghi phạm vi chưa được
+chứng minh. Tổng số nghiệm/Pareto toàn cục ở cỡ lớn để null.
+
+\section{Quality Profiles và target dự đoán}
+\subsection{Scenario sáu phần}
+Mỗi scenario giữ nguồn kích thích, kích thích, môi trường, artifact, phản hồi
+và thước đo phản hồi \cite{Tactics}. Studio bổ sung source ref/hash, characteristic,
+scope chịu trách nhiệm, path, đơn vị, completion boundary và giả định timing.
+Target là specification; observation thực nghiệm là loại dữ liệu khác.
+
+Hiện có hai adapter: RESPONSE\_LATENCY và RECOVERY\_TIME.
+Giá trị chưa biết để trống; metric khác giữ UNSUPPORTED.
+Các adapter dưới đây do repo thiết kế, chỉ có nghĩa dưới giả định upper bound
+đã gồm thời gian chờ. Không cộng các p95 riêng lẻ để gọi tổng là p95 của luồng.
+
+\subsection{Bound của phản hồi và khôi phục}
+Xét path \(v_0,\ldots,v_\ell\), bound xử lý component \(b_i\), round-trip
+SYNC qua Quantum \(\rho\), delivery ASYNC \(\delta\), enqueue \(\epsilon\).
+Với BUSINESS\_COMPLETION, adapter tuần tự là
+\begin{equation}
+ B_{\mathrm{lat}}(P)=\sum_{i=0}^{\ell}b_i+
+ \sum_{(i,i+1)\in E_S^{\mathrm{path}}}\rho\,z_{i,i+1}(P)+
+ \sum_{(i,i+1)\in E_A^{\mathrm{path}}}\delta.
+\end{equation}
+ASYNC delivery được cộng theo giả định đã khai báo kể cả khi hai component
+được nhóm chung. Đây là quy ước của adapter, không mô hình hóa queueing,
+fan-out song song hoặc phân bố thời gian.
+
+Với CALLER\_RESPONSE, nếu cạnh ASYNC đầu tiên nằm sau \(v_j\), adapter dừng ở
+enqueue:
+\begin{equation}
+ B_{\mathrm{caller}}(P)=\sum_{i=0}^{j}b_i+
+ \sum_{\substack{(i,i+1)\in E_S^{\mathrm{path}}\\i<j}}\rho\,z_{i,i+1}(P)
+ +\epsilon.
+\end{equation}
+Nếu không có ASYNC, hai completion boundary dùng cùng tổng tuần tự.
+Như vậy ``trả ACK sớm'' không bị nhầm thành ``toàn bộ nghiệp vụ đã hoàn tất''.
+
+Với component neo \(a\), bound phát hiện lỗi \(d\) và bound khôi phục tuần tự
+của từng component \(b_v^{\mathrm{rec}}\), adapter recovery dùng
+\begin{equation}
+ B_{\mathrm{rec}}(P)=d+\sum_{v\in V}b_v^{\mathrm{rec}}
+ \ind{g_P(v)=g_P(a)}.
+\end{equation}
+Mô hình giả định khôi phục cả Quantum chứa neo theo thứ tự tuần tự.
+Đây chưa phải thời gian failover hoặc phục hồi của hệ thống triển khai.
+Khi dùng recovery để tối ưu, cần bound của mọi component để các phương án được
+so sánh trên cùng mức đầy đủ dữ liệu.
+
+\subsection{Positive target excess và thứ tự chọn}
+Reviewer chọn các scenario có target là giới hạn tối đa \(T_s>0\) để tham gia
+ranking. Với bound \(B_s(P)\), mức vượt quy đổi basis point là
+\begin{equation}\label{eq:excess}
+ r_s(P)=\left\lceil10\,000\,\max\!\left(0,\frac{B_s(P)}{T_s}-1\right)\right\rceil.
+\end{equation}
+Một đơn vị tương ứng 0,01 điểm phần trăm của mức vượt tương đối.
+Giá trị dưới target nhận 0 và không được thưởng thêm.
+Key QUALITY\_TARGETS là
+\begin{equation}\label{eq:targetkey}
+ K_T(P)=\left(\max_s r_s(P),\sum_s r_s(P),J(P),K,\operatorname{ID}(P)\right).
+\end{equation}
+Ý nghĩa là xử lý mục tiêu bị vượt nặng nhất trước, tiếp đến tổng mức vượt,
+rồi mới giảm chi phí thiết kế. Đây là ưu tiên mềm: target quá chặt không xóa
+một nghiệm vốn thỏa hard constraints.
+
+Pareto của mode này dùng vector
+\begin{equation}
+ \symbf f_T(P)=\bigl(r_1(P),\ldots,r_m(P),\symbf f(P)\bigr).
+\end{equation}
+Biên đó thuộc các đại lượng đã clip/làm tròn, không phải biên của mọi raw
+timing bound. Vì vậy không được viện dẫn các định lý ASF để nhận một bảo đảm
+mà policy hiện tại chưa chứng minh.
+
+Thời gian trong mục tiêu integer dùng lưới 0,001 ms. Đặt
+\(\widetilde B=1000B_{\mathrm{ms}}\), \(\widetilde T=1000T_{\mathrm{ms}}\);
+các giá trị phải biểu diễn chính xác bằng integer. Khi đó
+\begin{equation}
+ r_s=\left\lfloor
+ \frac{10\,000\max(0,\widetilde B_s-\widetilde T_s)+\widetilde T_s-1}
+ {\widetilde T_s}
+ \right\rfloor.
+\end{equation}
+Form chặn số không hữu hạn hoặc mất độ chính xác khi lưu; bound ngoài lưới,
+overflow hoặc thiếu căn cứ làm mode chưa khả dụng. Các miền và tổng penalty
+được kiểm trong giới hạn an toàn \(2^{60}\).
+Profile cộng bound bằng phân số từ dạng thập phân đã lưu, tránh lỗi
+\(0{,}1+0{,}2\) bị báo vượt \(0{,}3\) do sai số nhị phân.
+
+Trong CP-SAT, ba tầng \(\max r_s\), \(\sum r_s\), rồi design/group count được
+giải tuần tự. Chỉ sau OPTIMAL mới khóa giá trị của tầng đó cho tầng sau.
+Proof đầy đủ của objective chính cần cả ba tầng; tìm Pareto toàn cục vẫn là
+một yêu cầu khác. Mode target hiện chưa ghép với minimax UNKNOWN; mode còn
+bất định trên path của target được chọn phải được review trước khi tính.
+
+\section{Thiết lập kiểm chứng và kết quả}
+\subsection{Dữ liệu, phiên bản và ý nghĩa của phép kiểm}
+Các số liệu dưới đây có ba nguồn khác nhau: mẫu và oracle được chuẩn bị,
+phản hồi local LLM thật, và kết quả xác định từ các input đã ghi nhận.
+Không gộp chúng thành một tập nhãn chuyên gia. Code snapshot là
+\code{0937b31}; regression và compile của snapshot này đã qua CI.
+Các run scale/target có code hashes và môi trường riêng, được báo như những
+lượt lịch sử, không nhận chúng là cùng một executable chỉ vì ở cùng repo.
+
+{\small
+\begin{longtable}{L{3.1cm}L{3.8cm}L{8.2cm}}
+\caption{Các nhóm bằng chứng hiện có}\\
+\toprule
+Nhóm & Quy mô & Kết luận được phép\\ \midrule
+Regression & 370 tests & Hành vi phần mềm trong những trường hợp đã kiểm\\
+Oracle OC & 12 ca chuẩn bị & Bộ giải khớp các đáp án fixture; không là accuracy LLM\\
+DIRECT @1/@2 & 9 run, 19 proposal & Phân tích lỗi trên dữ liệu phát triển đã biết\\
+SENTENCE @3 & 4 run, 16 draft, 20 call & Có raw claim/frame và vòng review; chưa có reference độc lập\\
+Target C3 & 6 input ở cỡ 6/12/50 & Nghiệm/proof/timing theo mô hình và lượt chạy cụ thể\\
+Scale D2 & 8 input thuộc 2 họ & Khả năng tìm nghiệm tổng hợp trong thời hạn đã đặt\\
+\bottomrule
+\end{longtable}}
+
+\subsection{Input Ticket Support và đầu ra ban đầu}
+Sáu component là LOGIN, PROFILE, CREATE, ROUTE, COMPLETE và REPORT.
+Đặc tính nghiệp vụ ban đầu lần lượt là: LOGIN/PROFILE/CREATE cùng ``Trải nghiệm
+khách hàng''; ROUTE/COMPLETE cùng ``Nhất quán luồng ticket''; REPORT có ``Cô lập
+tải báo cáo''. CREATE--ROUTE là ASYNC, trọng số 1; ROUTE--COMPLETE là SYNC,
+trọng số 2. Customer DB giữ chung LOGIN/PROFILE; Ticket DB có thể tách;
+Reporting DB dùng riêng REPORT. LOGIN và ROUTE phải khác Quantum.
+
+{\small
+\begin{longtable}{L{1.65cm}L{10.4cm}L{3.0cm}}
+\caption{Sáu requirement của fixture Ticket trong mã nguồn hiện tại}\\
+\toprule
+ID / loại & Văn bản nguồn & Scope khai báo\\ \midrule\endfirsthead
+\toprule ID / loại & Văn bản nguồn & Scope khai báo\\ \midrule\endhead
+REQ-01 / FR & Khách hàng có thể đăng nhập, quản lý hồ sơ và gửi ticket trong luồng tự phục vụ. & LOGIN, PROFILE, CREATE\\
+REQ-02 / chưa phân loại & Định tuyến và hoàn tất phải sử dụng trạng thái nhất quán của cùng một ticket. & ROUTE, COMPLETE\\
+REQ-03 / chưa phân loại & Quản lý có thể xem báo cáo vận hành với tải báo cáo được cô lập khỏi luồng xử lý ticket. & REPORT\\
+NFR-01 & Ở tải cao, luồng qua Ticket Creation và Ticket Router phải có thời gian phản hồi p95 tối đa 200 ms. & CREATE, ROUTE\\
+NFR-02 & Operations Reporting phải khôi phục trong vòng 10 phút sau khi tiến trình bị dừng. & REPORT\\
+NFR-03 & Dữ liệu hồ sơ cá nhân phải được mã hóa khi gửi và nhận qua mạng. & PROFILE\\
+\bottomrule
+\end{longtable}}
+Loại FR/NFR và scope là input của fixture; chúng không phải kết quả một lần
+phân loại độc lập của LLM. Ba NFR ban đầu chưa có allocation ISO được áp dụng.
+Đầu vào này có 203 phân hoạch, 37 nghiệm hợp lệ và hai phương án trên biên
+Pareto theo năm trục. P031 có nhóm
+\(\{\mathrm{LOGIN,PROFILE}\}\),
+\(\{\mathrm{CREATE,ROUTE,COMPLETE}\}\), \(\{\mathrm{REPORT}\}\), điểm 5.
+P011 chuyển CREATE sang nhóm khách hàng, giữ ROUTE/COMPLETE cùng nhóm và đạt
+điểm 6. P029 được thêm để so sánh có điểm 7 nhưng nằm ngoài Pareto; UI ghi rõ
+điều đó thay vì tạo một nhãn Pareto giả.
+
+\subsection{Lượt LLM thật và correction trên UI}
+Ngày 29/11, từ UI 8501 đã chọn NFR-01:
+\begin{quote}
+Ở tải cao, luồng qua Ticket Creation và Ticket Router phải có thời gian phản hồi
+p95 tối đa 200 ms.
+\end{quote}
+Nguồn này là fixture đã biết. Run có ID
+\code{studio-extraction-27a21d47af5946dabab49d96d2cf7ae3},
+model qwen3:4b, Ollama 0.40.18 và digest
+\code{359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7}.
+Hai call sinh tổng 125 output token (61 ở claims, 64 ở frame), hoàn tất trong
+khoảng 12,43 giây theo manifest. Một lượt này không đo thông lượng hoặc latency SLO.
+
+Claim đề xuất Performance efficiency cho CREATE và ROUTE, nhưng frame chỉ giữ
+CREATE làm subject, dùng action ``must have response time'', condition ``high
+load'' và modality ``must''. Các trường này không trích nguyên văn nguồn tiếng
+Việt, đồng thời scope claim không khớp role của frame. Guard giữ REVIEW\_REQUIRED.
+Dịch sang tiếng Anh không tự chứng minh model hiểu sai nghĩa; nó chưa đáp ứng
+điều kiện áp dụng của protocol và vẫn cần review.
+
+Trong thao tác kiểm kỹ thuật, frame được sửa thành subject ``luồng qua Ticket
+Creation và Ticket Router'', action ``có thời gian phản hồi p95 tối đa 200 ms'',
+condition ``Ở tải cao'', modality ``phải'', cùng subject IDs CREATE/ROUTE.
+Correction được nhập qua UI với actor AGENT\_DEMO\_SMOKE và provenance
+PREPARED\_FIXTURE; không phải nhãn hoặc chấp nhận của chuyên gia.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Tác động của correction; ranking WEIGHTED và cùng hard constraints}
+\begin{tabularx}{\textwidth}{Yccc}
+\toprule
+Trạng thái & P031 & P011 & P029\\ \midrule
+Trước review & 5 & 6 & 7\\
+Sau correction thử nghiệm & 7 & 12 & 9\\
+Số nghiệm hợp lệ & \multicolumn{3}{c}{37 ở cả hai trạng thái}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Với P031, Performance efficiency/NFR-01 nằm trong Q2. Mix đổi từ 1 thành 2:
+\begin{equation}
+ J_{\mathrm{after}}(P031)=0+0+1+2(1)+2(2)=7.
+\end{equation}
+Với P011, cùng mục tiêu trải qua Q1 qua CREATE và Q2 qua ROUTE; spread tăng 1,
+mix tăng 2:
+\begin{equation}
+ J_{\mathrm{after}}(P011)=0+6+0+2(1)+2(2)=12.
+\end{equation}
+P031 vẫn đứng đầu vì chi phí của nó tăng ít hơn. Như vậy, việc giữ nguyên
+leader có giải thích định lượng; không có nghĩa dữ liệu review không đi vào
+optimizer. Chọn B vẫn vẽ P011, hiển thị đúng characteristic ở Q1/Q2 và nguồn
+NFR-01, dù khuyến nghị là P031.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Một output cụ thể: B/P011 sau correction thử nghiệm}
+\begin{tabularx}{\textwidth}{L{3.4cm}Y}
+\toprule Trường & Giá trị\\ \midrule
+Assignment & Q1: LOGIN/PROFILE/CREATE; Q2: ROUTE/COMPLETE; Q3: REPORT\\
+Vector và điểm & \((0,1,0,1,2)\), \(J=12\); mọi hard constraint hiện hành được thỏa\\
+ISO và source & Performance efficiency/NFR-01: Q1 qua CREATE, Q2 qua ROUTE\\
+Tương tác & CREATE--ROUTE ASYNC qua Q1/Q2; ROUTE--COMPLETE SYNC nội bộ Q2\\
+Kho dữ liệu & Ticket DB chia qua Q1/Q2 theo SPLITTABLE; chưa là một replication implementation\\
+Quality và lựa chọn & NOT\_MEASURED; người dùng thử chọn P011, khuyến nghị vẫn là P031\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Raw proposal, processing lineage và response được giữ nguyên. Payload sau
+correction nằm trong applied/checkpoint riêng. Audit kiểm canonical request
+digests, response content hashes và ba validation module hashes còn khớp.
+Một lần kiểm hash đầu dùng bytes của JSON pretty-printed thay cho canonical
+digest đã được sửa ở checker; raw không bị thay đổi.
+
+Ngoài correction, đã nhập REQ-04 qua canvas, loại NFR, scope REPORT:
+``Operations Reporting must respond within 1 s under normal load.''
+Requirement chưa có allocation nên không đổi phân tích. Đây là văn bản agent
+chuẩn bị để kiểm nhập liệu, không do LLM sinh.
+Tải lại checkpoint trước review khôi phục sáu requirement, P031=5 và proposal
+REVIEW\_REQUIRED. Ở khổ 400 px, document/body scroll width đều 400, không có
+exception ứng dụng trong phép kiểm.
+
+\subsection{Kết quả LLM hiện tại nói lên điều gì?}
+Snapshot DIRECT gồm chín run/19 proposal, trong đó 16 quote khớp và 15 hàng có
+issue lịch sử. Snapshot SENTENCE gồm bốn run/16 draft qua 20 call; 10 draft
+có issue lúc tạo. Sáu draft còn lại không vì thế được coi là đúng nghĩa:
+những lượt trước đã quan sát condition hoặc cách diễn giải sai ngay khi guard
+không báo vấn đề. Hai cơ chế quote khác nhau nên không gộp tỷ lệ quote của
+DIRECT với quote tra nguồn của SENTENCE.
+
+Các phản hồi cho thấy model có thể cung cấp điểm bắt đầu cho reviewer, nhưng
+còn lẫn vai trò, scope, disposition, phủ định hoặc bỏ sót mệnh đề. Việc tăng
+số field đúng cấu trúc chưa đủ để suy ra semantic accuracy. Hiện chưa có
+reference độc lập, nên precision/recall/F1 giữ null.
+Tập source-only mới có 40 row trắng được giữ cho nghiên cứu tiếp; chưa gọi
+model trên hai nguồn đó. Registry tăng 64 lên 66 request bởi hai call phát
+triển NFR-01; kiểm unplanned held-out exposure vẫn qua.
+
+\subsection{Target 900 và 9\,000 ms: một revision đổi leader}
+Ca C3 dùng cùng catalog nhưng \emph{thay cạnh CREATE--ROUTE bằng SYNC} như một
+giả định chuẩn bị sẵn. Vì thế điểm trong ca này khác mẫu ASYNC ở phần trên.
+Hai scenario dùng bound giả định: CREATE 250 ms, ROUTE 350 ms, RTT crossing
+400 ms. Detection là 5\,000 ms; recovery của CREATE là 250\,000 ms,
+ROUTE/COMPLETE mỗi component 200\,000 ms; các component còn lại theo input
+đã lưu. Recovery target là 600\,000 ms.
+
+Trong ca đối chứng này, scenario giữ \code{allocate=False} để việc đổi target
+không đồng thời đổi ánh xạ ISO của năm trục. Các vector và điểm thiết kế là
+\begin{align}
+ \symbf f(P031)&=(0,0,0,1,1), & J(P031)&=2+2=4,\\
+ \symbf f(P035)&=(2,1,0,2,1), & J(P035)&=3(2)+6(1)+2(2)+2(1)=18,\\
+ \symbf f(P011)&=(1,1,0,0,0), & J(P011)&=3(1)+6(1)=9.
+\end{align}
+P035 tách COMPLETE nên cắt cạnh SYNC có weight 2 và chia Ticket DB, đồng thời
+tăng spread. Mức giá thiết kế này được chấp nhận ở chế độ target nếu nó giúp
+giảm mục tiêu vượt ngưỡng ưu tiên cao hơn.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Tính mục tiêu C3 ở target latency 900 ms và recovery 600\,000 ms}
+\begin{tabularx}{\textwidth}{Yrrrrr}
+\toprule
+Phương án & \(J\) & Lat. (ms) & Rec. (ms) & \(r_{\mathrm{lat}}\) & \(r_{\mathrm{rec}}\)\\
+\midrule
+P031: CREATE/ROUTE/COMPLETE chung & 4 & 600 & 655\,000 & 0 & 917\\
+P035: CREATE/ROUTE chung, COMPLETE riêng & 18 & 600 & 455\,000 & 0 & 0\\
+P011: CREATE khác ROUTE/COMPLETE & 9 & 1\,000 & 405\,000 & 1\,112 & 0\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Ví dụ với P011:
+\begin{align}
+ B_{\mathrm{lat}}&=250+350+400=1\,000\ \mathrm{ms},\\
+ r_{\mathrm{lat}}&=\left\lceil10\,000(1\,000/900-1)\right\rceil=1\,112.
+\end{align}
+Với P031, phép tính recovery là
+\begin{align}
+ B_{\mathrm{rec}}&=5\,000+250\,000+200\,000+200\,000=655\,000\ \mathrm{ms},\\
+ r_{\mathrm{rec}}&=\left\lceil10\,000(655\,000/600\,000-1)\right\rceil=917.
+\end{align}
+UI trình bày tương ứng 11,12\% và 9,17\% theo penalty làm tròn lên, không phải
+mức vượt đã đo. P035 có cả hai penalty bằng 0 nên được chọn dù \(J=18\).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=5.7cm,ybar,bar width=14pt,
+ ymin=0,ymax=1250,ytick={0,250,500,750,1000,1250},
+ symbolic x coords={P031,P035,P011},xtick=data,
+ ylabel={Penalty (basis point)},xlabel={Phương án C3 tại target latency 900 ms},
+ legend style={at={(0.5,1.03)},anchor=south,legend columns=2,draw=none},
+ nodes near coords,nodes near coords style={font=\scriptsize},
+ axis line style={black!40},tick label style={font=\small},label style={font=\small},
+ ymajorgrids=true,grid style={black!10}]
+\addplot[fill=accent!85,draw=accent] coordinates {(P031,0) (P035,0) (P011,1112)};
+\addplot[fill=ink!65,draw=ink] coordinates {(P031,917) (P035,0) (P011,0)};
+\legend{Latency,Recovery}
+\end{axis}
+\end{tikzpicture}
+\caption{Hai mục tiêu cho thấy vì sao phương án có điểm thiết kế cao hơn vẫn
+được ưu tiên. Đây là penalty từ bound fixture, không phải phép đo vận hành.}
+\end{figure}
+
+Đổi nguồn QLAT thành 9\,000 ms làm scenario cũ bị chặn do stale. Sau correction
+thử nghiệm qua cùng API review, P011 có hai penalty bằng 0; so với P035,
+điểm 9 thấp hơn 18 nên P011 đứng đầu. Hai input vẫn có 37 nghiệm cùng vector
+năm trục và hard rules; target chỉ đổi phần mục tiêu mềm.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Run target cuối đã lưu: một lượt cho mỗi input, thời hạn CP-SAT 2 giây}
+\begin{tabularx}{\textwidth}{L{1.6cm}L{2.0cm}L{1.5cm}L{2.1cm}L{2.0cm}Y}
+\toprule
+Số comp. & Target ms & \(J\) đầu & Nghiệm đã có & Giây & Proof objective chính\\
+\midrule
+6 & 900 & 18 & 37, toàn bộ & 0,005 & OPTIMAL; P035\\
+6 & 9\,000 & 9 & 37, toàn bộ & 0,002 & OPTIMAL; P011\\
+12 & 900 & 18 & 13 & 0,236 & OPTIMAL; Pareto chỉ pool\\
+12 & 9\,000 & 9 & 11 & 0,229 & OPTIMAL; Pareto chỉ pool\\
+50 & 900 & 18 & 8 & 2,003 & OPTIMAL; Pareto chỉ pool\\
+50 & 9\,000 & 9 & 8 & 2,010 & OPTIMAL; Pareto chỉ pool\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Run hiện tại là \code{quality-goals-e96180927ca34f69bdede37c4257dfc0}.
+Run đầu ở cỡ 50 chỉ FEASIBLE/primary UNKNOWN; các run sau đạt đủ ba tầng
+OPTIMAL. Tất cả được giữ, không ghi đè lần chưa có proof bằng lần thuận lợi hơn.
+Thời gian gồm overhead và phụ thuộc tải máy; một lượt không cho phân bố runtime
+hay chứng minh một SLA. Hai ca cỡ lớn không liệt kê Pareto toàn cục.
+
+\subsection{Ca mâu thuẫn và oracle}
+OC-10 có hai yêu cầu đối nghịch: ROUTE và COMPLETE phải cùng nhóm theo giao
+dịch cục bộ, đồng thời phải khác nhóm theo keep-apart. Vì vậy không có nghiệm
+trong 203 cách chia. Tính lại trên mã hiện tại cho hai what-if:
+\begin{table}[htbp]
+\centering\small
+\caption{OC-10: sửa policy là quyết định riêng, không tự động xảy ra}
+\begin{tabularx}{\textwidth}{Yrrr}
+\toprule
+Giả thuyết & Nghiệm & Leader & Điểm\\ \midrule
+Giữ cả hai quy tắc & 0 & -- & --\\
+Gỡ keep-apart ROUTE/COMPLETE & 10 & P031 & 5\\
+Gỡ local transaction, giữ SYNC và keep-apart & 27 & P008 & 16\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Nếu cả hai quy tắc được bảo vệ, công cụ giữ INFEASIBLE thay vì tự chọn một
+quy tắc để bỏ. Kiểm lại 12 replay hiện có đều khớp prepared oracle; OC-10 vẫn
+có 0/203 nghiệm. Đây là kết quả của bộ giải trên input oracle, không phải
+LLM đạt 12/12 ở trích xuất.
+
+\subsection{Quy mô tìm kiếm và regression}
+Benchmark D2 gồm hai họ fixture, chain và pressure, một worker, seed 611,
+thời hạn sáu giây mỗi input; OR-Tools 9.15.6755, Python 3.13.13 trên Windows.
+Run lịch sử \code{scale-a1a437974cf24fc9975b825cc51a9367} ghi:
+\begin{table}[htbp]
+\centering\small
+\caption{Benchmark tổng hợp D2; số nghiệm chỉ là số đã tìm}
+\begin{tabular}{lrrrrl}
+\toprule
+Họ & Component & Giây & Nghiệm đã tìm & \(J\) tốt nhất & Status chính\\ \midrule
+chain & 9 & 0,161 & 6 & 0 & OPTIMAL\\
+chain & 12 & 0,227 & 6 & 0 & OPTIMAL\\
+chain & 20 & 0,597 & 6 & 0 & OPTIMAL\\
+chain & 50 & 5,956 & 6 & 0 & OPTIMAL\\
+pressure & 9 & 0,378 & 10 & 22 & OPTIMAL\\
+pressure & 12 & 1,814 & 10 & 24 & OPTIMAL\\
+pressure & 20 & 6,002 & 12 & 37 & FEASIBLE\\
+pressure & 50 & 6,014 & 8 & 84 & FEASIBLE\\
+\bottomrule
+\end{tabular}
+\end{table}
+Mọi vector xuất ra của tám input được tính lại bằng Python và kiểm hard rules.
+Hai ca pressure lớn chưa có proof tối ưu. Kết quả trên fixture thuận và fixture
+gây sức ép khác nhau cho thấy cần công bố status cùng điểm, không chỉ điểm tốt
+nhất tìm được. D2 là snapshot trước C3; không dùng bảng này để nhận toàn bộ
+chế độ target đã được benchmark dưới cùng một mã.
+
+Snapshot kiến trúc ngày 29/11 có 370 tests, gồm phân hoạch/chi phí, must-link/cannot-link,
+oracle, protected repair, stale evidence, review, JSON/checkpoint,
+UNKNOWN, CP-SAT equivalence và target. Riêng C3 thêm 27 tests. Kiểm integer
+target được đối chiếu với Python trên mọi nghiệm của ca nhỏ. Compileall và
+JavaScript syntax cũng qua. CI của snapshot chốt là
+\href{https://github.com/Achitechture-suggestive-system/quantumn-sync-char/actions/runs/46280613194}{run 46280613194}.
+Số test là quy mô kiểm phần mềm, không phải 370 mẫu LLM.
+
+\subsection{Benchmark mẫu LLM và tối ưu toán học}
+Để đo trực tiếp việc LLM tạo Quantum so với bộ giải, corpus mới được đóng băng
+ở 36 ca khả thi và sáu ca chẩn đoán. Sáu ca development được chạy đủ; hai
+test được chọn trước inference là N06 và N50. Sau lượt đầu chạm ngưỡng nhiệt,
+theo yêu cầu người dùng đã chạy bổ sung F2-N08 sau khi GPU hạ nhiệt. Case mới
+được chọn sau khi đã thấy kết quả hai ca đầu, nên tổng ba case là pilot mô tả,
+không phải sample mù. Validation, 21 test còn lại và diagnostic chưa chạy.
+Đây là pilot có giới hạn, không phải benchmark hoàn
+chỉnh hay phép đo khái quát hóa. Track dùng objective WEIGHTED với trọng số
+$(3,6,1,2,2)$ theo thứ tự $(S,D,A,C,M)$ đã định nghĩa ở trên. LLM là bộ tạo
+ứng viên; kiểm tra ràng buộc và chấm điểm được thực hiện độc lập phía ngoài,
+theo cách tiếp cận generator--verifier có liên hệ với LLM-Modulo
+\cite{LLMModulo}. Quan hệ này chỉ mô tả cấu trúc kiểm soát, không khẳng định
+repo đã có verifier ngữ nghĩa đầy đủ.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Provenance của benchmark mẫu ngày 30/11/2026}
+\begin{tabularx}{\textwidth}{L{3.1cm}L{3.4cm}Y}
+\toprule
+Đầu ra hoặc dữ liệu & Nguồn & Cách diễn giải\\ \midrule
+Requirements, scope, cạnh, store, rule & \shortstack[l]{\texttt{PREPARED\_}\\\texttt{FIXTURE}} & Generator tạo case; không phải đặc tả hay nhãn chuyên gia\\
+Nhóm Quantum, rationale, evidence IDs & \shortstack[l]{\texttt{LLM\_}\\\texttt{PROPOSAL}} & Raw response từ qwen3:4b qua Ollama; chưa được người review duyệt\\
+Coverage, hard-feasibility, vector và $J$ & \shortstack[l]{\texttt{DETERMINISTIC\_}\\\texttt{TRANSFORMATION}} & Kiểm và tính lại từ input typed; không dùng score tự khai của model\\
+Trọng số, prompt, recipe, split, stop cap & \shortstack[l]{\texttt{ARCHITECTURAL\_}\\\texttt{POLICY}} & Cấu hình đã đóng băng cho benchmark này\\
+Phê duyệt, sửa hoặc nhãn nghĩa độc lập & Không có & Human decision và semantic reference giữ NOT\_MEASURED\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Mô hình chạy là qwen3:4b, digest
+\code{359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7},
+Q4\_K\_M; Ollama 0.40.18; Windows 11; Python 3.13.13; OR-Tools 9.15.6755;
+RTX 3060 Laptop GPU 6 GiB. Hash corpus lõi là
+\code{9b29f5d055ce668b2f20a54fd6aeac2afb092e1d32cbda10966d73b796847436}.
+Trọng số và objective là policy của repo, không phải hệ số đã hiệu chuẩn bằng
+đo kiến trúc thực tế.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Development pilot: số liệu theo sáu episode mỗi recipe}
+\begin{tabular}{lrrrrr}
+\toprule
+Recipe & Episode & Call & Candidate hợp lệ & Episode có nghiệm hợp lệ & Median / tokens\\ \midrule
+L1 & 6 & 6 & 3/6 & 3/6 & 20,48 s / 3.396\\
+L5 & 6 & 30 & 25/30 & 6/6 & 63,25 s / 11.380\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L5 chỉ tạo tám phân hoạch riêng trên sáu pool, không episode nào đạt ba cách
+chia riêng. Tỷ lệ proposal hợp lệ bị trùng gộp theo episode là
+$(25-8)/25=68\%$. Ba ca nhỏ có exact oracle; seed và CP-SAT đều tìm được
+phương án hợp lệ ở cả sáu ca. Pilot development chạy trước khi thêm bộ lấy mẫu
+nhiệt độ, nên nhiệt độ GPU của lượt này là NOT\_MEASURED.
+
+Ở test, \code{QBM-F1-N06} có sáu component. Oracle độc lập liệt kê 203 phân
+hoạch, trong đó 151 thỏa hard rules; nghiệm tối ưu có $J^*=8$ và vector
+$(0,0,0,2,2)$. \code{QBM-F5-N50} có 50 component; CP-SAT báo OPTIMAL cho
+primary weighted objective với $J=23$ ở cả giới hạn 1, 5 và 15 giây. Đây là
+certificate của mô hình đã mã hóa, không phải exhaustive oracle 50 component.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Test mẫu: best candidate và khoảng cách tới mốc toán đã nêu}
+\begin{tabular}{llrrl}
+\toprule
+Case & Phương pháp & $J$ & Gap & Vector $(S,D,A,C,M)$\\ \midrule
+N06 & L1 & 14 & 6 & $(1,0,3,2,2)$\\
+N06 & L5 & 13 & 5 & $(3,0,0,1,1)$\\
+N06 & Seed / CP-SAT 1/5/15 s & 8 & 0 & $(0,0,0,2,2)$\\
+N50 & L1 & 59 & 36 & $(5,2,0,10,6)$\\
+N50 & Seed / CP-SAT 1/5/15 s & 23 & 0 & $(1,2,0,2,2)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Với N06, một trong bốn proposal L5 bị independent checker loại do vi phạm
+KEEP\_APART giữa C01 và C04; ba proposal còn lại là ba phân hoạch riêng.
+Trong ba cost vector Pareto toàn cục của oracle, L5 chạm một vector và L1
+không chạm vector nào. Với N50, gap 36 của L1 tính tới nghiệm CP-SAT đã có
+certificate trong objective primary. Các so sánh này đánh giá điểm trên fixture
+và policy đã khai báo, không chứng minh chất lượng kiến trúc ngoài đời.
+
+Với \code{QBM-F2-N08}, exact oracle liệt kê 4.140 phân hoạch, 151 khả thi,
+một optimum duy nhất có $J^*=11$ và vector $(0,0,3,2,2)$. CP-SAT báo OPTIMAL
+ở 1/5/15 giây. L1 có một candidate khả thi với $J=14$; L5 có năm candidate
+khả thi nhưng chỉ hai phân hoạch riêng, cũng có best $J=14$. Cả hai chạm cùng
+một trong ba vector Pareto exact, không chạm optimum.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Test bổ sung N08: feasibility, độ trùng và objective}
+\begin{tabular}{lrrrrl}
+\toprule
+Phương pháp & Call & Khả thi & Unique & Best $J$ & Vector / gap\\ \midrule
+L1 & 1 & 1/1 & 1 & 14 & $(0,0,0,4,3)$ / 3\\
+L5 & 5 & 5/5 & 2 & 14 & $(0,0,0,4,3)$ / 3\\
+Exact / CP-SAT 1/5/15 s & 0 & -- & -- & 11 & $(0,0,3,2,2)$ / 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L1 và best L5 nhóm \code{C01,C02}, \code{C05,C06} và
+\code{C03,C04,C07,C08}; một lựa chọn L5 khác dùng bốn nhóm và đạt $J=20$.
+Hai phân hoạch ba nhóm và ba phân hoạch bốn nhóm tạo duplicate rate 60\%.
+Evidence IDs tồn tại trong catalog ở 1/1 L1 và 5/5 L5; đây là kiểm ID, không
+xác nhận rationale. Không episode nào tạo ba partition riêng.
+
+Đối chiếu manifest của ba run cho thấy tổng cộng 51 API request: 48 generation
+prompts và ba warm-up.
+Runner lấy mẫu nhiệt độ mỗi năm giây và dừng xếp lịch khi đạt stop cap 82$^\circ$C.
+Trong test run, GPU tăng từ 55$^\circ$C tới cap; 23 mẫu trong 107 giây không có
+lỗi cảm biến. Request HTTP đang chạy được phép trả về, sau đó không gửi stage
+hoặc task mới; L5 của N50 bị hủy trước prompt, vì vậy không có output hay lỗi
+nội dung cho episode này. VRAM quan sát khoảng 4,2 GiB; sau khi GPU hạ nhiệt,
+case F2-N08 chạy trong run riêng với 20 mẫu, tối đa 74$^\circ$C, không chạm
+ngưỡng. Ngưỡng 82$^\circ$C là stop policy cho lượt đầu, không phải khuyến nghị
+của nhà sản xuất. Không có request nào chạy quá ngưỡng.
+
+Trong mọi proposal test đã hoàn tất, evidence IDs đều trỏ tới ID có trong
+catalog: 3/3 candidate L1 và 9/9 payload L5. Đây là kiểm tra tồn tại tham
+chiếu, không phải xác nhận nội dung được nguồn hỗ trợ. Kiểm tra thủ công sau run phát hiện rationale L1 N50
+nói NFR-01 áp dụng cho mọi component, trong khi scope input chỉ có 34/50.
+Không có human approval/correction hoặc semantic labels độc lập, do đó mọi
+proposal vẫn REVIEW\_REQUIRED; không tính precision/recall hay semantic
+accuracy. Độ nhạy, performance profiles và kiểm định paired nhiều case cũng
+chưa được chạy; các nguồn phương pháp này không tự xác nhận một metric trên
+mẫu nhỏ \cite{DolanMoreProfiles,Demsar2006}. Kết quả theo từng bước, cùng raw
+run IDs local không đưa vào Git, nằm trong tài liệu benchmark.
+
+Thí nghiệm cho thấy LLM thật sự sinh cấu trúc Quantum trực tiếp, nhưng các
+proposal chưa phải kiến trúc được chấp nhận. Trong ba mẫu test, hai recipe LLM
+đều thua mốc exact trên N06 và N08; L5 tạo thêm lựa chọn riêng nhưng có nhiều
+bản trùng. Nhiệt độ đã dừng L5 cho ca 50 component trước prompt.
+Vì vậy chỉ được kết luận pipeline chạy được và tạo trade-off có thể kiểm tra
+trên các fixture này; chưa đủ bằng chứng để kết luận generalization, lợi ích
+của human review, hay ưu thế thống kê của một phương pháp. N08 được chọn sau
+khi đã biết hai kết quả đầu. Performance profiles được đề xuất trong benchmark
+plan nhưng không tính trên mẫu này
+\cite{DolanMoreProfiles}; ba test case với một lượt mỗi case chưa tạo cơ sở
+cho kiểm định suy luận nhiều bộ dữ liệu \cite{Demsar2006}.
+
+\section{Thảo luận và giới hạn nghiên cứu}
+\subsection{Những điều đã được chứng minh trong mô hình}
+Chuỗi source--proposal--review--optimizer có ảnh hưởng quan sát được.
+Lượt NFR-01 giữ nguyên đầu vào khi proposal chưa review, rồi thay allocation,
+vector và điểm sau correction. Ca C3 bổ sung một loại tác động khác: thay
+specification số, review lại và đổi phương án ưu tiên. Các quan hệ này được
+truy từ source/revision đến component, Quantum và các cost driver.
+
+Tính hợp lệ của phân hoạch được kiểm bằng những hard constraints đã khai báo.
+Đó là một kết luận chính xác và hữu ích: phương án được xuất không âm thầm tách
+KEEP\_SHARED hoặc vi phạm keep-apart để có điểm đẹp hơn. Kết luận vẫn phụ thuộc
+việc input đã mô tả đúng các điều kiện quan trọng của bài toán.
+
+Hệ thống cũng cho phép một characteristic cùng thuộc nhiều Quantum khi scope
+của nghĩa vụ trải qua nhiều component. Giao diện thể hiện phạm vi cùng phụ
+trách, thay vì ép một nhãn vào một nhóm duy nhất. Điều này giúp người dùng
+đánh giá đánh đổi giữa cô lập và nhu cầu phối hợp.
+
+\subsection{Những điều chưa đủ căn cứ để khẳng định}
+LLM còn lỗi ở cả raw claim và frame; bộ guard chỉ bao phủ một số điều kiện
+cấu trúc/ngữ cảnh. Chưa có reference độc lập nên không lượng hóa semantic
+accuracy hoặc độ khái quát hóa. Các ca OC và NFR-01 đã được dùng trong phát
+triển; chỉnh prompt sau khi đọc lỗi không tạo thành một ablation hoặc held-out
+experiment hợp lệ. Một model local và số lượt nhỏ chưa đủ kết luận model này
+tốt hơn các model khác.
+
+Năm trục và các hệ số là lựa chọn mô hình. Giảm spread/mix chưa trực tiếp đo
+functional cohesion; penalty crossing chưa là latency. G5 được chấp nhận trong
+phạm vi hiện tại: các target, bound và mô hình chưa được hiệu chuẩn trên runtime
+nghiệp vụ, metric ngoài hai adapter còn UNSUPPORTED. Sự chấp nhận phạm vi không
+đổi NOT\_MEASURED thành kết quả đo.
+
+Một phân hoạch cũng chưa chứng minh an toàn khi chia giao dịch. Công trình về
+coordination dựa trên operation/invariant \cite{Bailis} và transaction commit
+\cite{Commit} cho thấy đây là một lớp vấn đề riêng. Repo giữ hợp đồng/ownership
+và probe tham chiếu dựa trên outbox/idempotent consumer
+\cite{Outbox,Idempotent}, cùng transaction SQLite \cite{SQLiteTransaction,SQLiteAtomic}.
+Probe hiện chỉ thực thi APPLY\_EVENT tổng hợp trên hai tiến trình loopback.
+Nó chưa chứng minh invariant của Ticket/Tutor hoặc eventual delivery.
+Theo phạm vi đã chốt, không cần mở rộng thành hệ thống dịch vụ production
+để coi demo nghiên cứu hoàn thành.
+
+\subsection{Hướng nghiên cứu tiếp theo}
+Bước đánh giá ngữ nghĩa tiếp theo cần người xây dựng reference từ nguồn mà
+chưa xem output, tách document phát triển và đánh giá, rồi chốt prompt/model
+trước inference. Thời gian review, số correction và tác động downstream có
+thể được đo cùng semantic metrics khi có reference thích hợp.
+Protocol source-only/lock-first đã chuẩn bị cho việc này nhưng chưa có nhãn.
+Nó được giữ riêng, không chặn demo tương tác và không được bypass để tạo số đo.
+
+Đối với hàm mục tiêu, có thể khảo sát độ nhạy trọng số trên các case nghiệp vụ
+và so với quyết định của người dùng. Nếu bổ sung runtime hoặc mô hình chất
+lượng được kiểm chứng, cần công bố điều kiện đo và hiệu chuẩn từng adapter
+trước khi thay chi phí cấu trúc bằng mục tiêu thực nghiệm.
+Các công việc này mở rộng giá trị nghiên cứu của công cụ, không phải điều kiện
+để phát triển authentication hoặc triển khai cloud cho bản demo hiện tại.
+
+\section{Kết luận}
+Kết quả hiện tại trả lời được câu hỏi ở mức công cụ: đề xuất LLM, sau khi được
+kiểm và review, có thể đi vào dữ liệu tối ưu và làm thay đổi chi phí, phạm vi
+characteristics và các đầu ra truy vết. Trường hợp giữ nguyên leader đã được
+giải thích bằng vector và hệ số; trường hợp đổi target đã làm thay leader trên
+cùng tập nghiệm hợp lệ. Bộ giải bảo toàn hard constraints, còn UI cho phép
+người dùng chọn một phương án khác khuyến nghị và xem đúng hình của lựa chọn đó.
+
+Đóng góp của dự án nằm ở đường chuyển đổi có kiểm soát giữa yêu cầu, đề xuất,
+quyết định và phân hoạch, cùng một mô hình trade-off được công khai và có thể
+tính lại. Các nguồn nghiên cứu được dùng cho vocabulary, cấu trúc scenario,
+kiểm thử, solver và cách đặt vấn đề; công thức cụ thể của repo được nhận diện
+riêng. Với phạm vi demo và công cụ nghiên cứu đã thống nhất, hệ thống đã chạy
+qua luồng thực tế và các kiểm chứng phần mềm cần thiết. Các kết luận về độ đúng
+ngữ nghĩa trên dữ liệu mới hoặc chất lượng vận hành cần bằng chứng khác,
+chưa được đưa thành kết quả của báo cáo này.
+
+\appendix
+\section{Đối chiếu công thức với mã nguồn}
+\small
+\begin{longtable}{L{4.5cm}L{10.4cm}}
+\toprule
+Nội dung & Module/hàm đối chiếu trong snapshot\\ \midrule\endfirsthead
+\toprule Nội dung & Module/hàm đối chiếu trong snapshot\\ \midrule\endhead
+Input và ràng buộc tham chiếu & \code{eqcr/quantum_tradeoff.py}: Architecture, Requirement, Interaction, DataStore\\
+Ba hard constraints & \code{hard_constraints}, \code{HardConstraint.violated_by}\\
+Danh tính mục tiêu và scope & \code{component_profiles}, \code{merge_quality_requirement}, \code{characteristic_index}\\
+Năm trục và cost drivers & \code{_cost_drivers}, \code{_evaluate}, \code{explain_candidate}\\
+Pareto/ranking & \code{analyze}, \code{ranking_key}, \code{dominance_vector}\\
+Integer partition và cost & \code{eqcr/studio_cpsat.py}: \code{hard_blocks}, \code{partition_variables}, \code{compile_partition}\\
+UNKNOWN/minimax & \code{eqcr/studio_uncertainty.py}: \code{possible_modes}, \code{score_bounds}, \code{conservative_order}\\
+MCS/protected policy & \code{eqcr/studio_conflicts.py}, \code{eqcr/studio_cpsat_repair.py}\\
+DIRECT/claim/frame & \code{eqcr/studio_extraction.py}, \code{eqcr/studio_sentence_extraction.py}\\
+Guard/review & \code{eqcr/studio_semantics.py}, \code{review_proposal}, \code{studio_review_ui.py}\\
+Profile/target & \code{eqcr/studio_scenarios.py}, \code{studio_quality_goals.py}, \code{studio_quality_search.py}\\
+Snapshot và hiển thị & \code{eqcr/studio_sessions.py}, \code{app.py}, \code{studio_views.py}, \code{studio_canvas/canvas.js}\\
+Protocol đánh giá riêng & \code{studio_evaluation.py}, \code{studio_evaluation_protocol.py}, \code{studio_evaluation_trace.py}\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+Khi tính lại, dùng cùng revision, input và ranking; việc dùng một vector từ
+case SYNC để giải thích case ASYNC sẽ cho kết quả sai. Những ID Pxxx của các
+ca nhỏ là ID liệt kê, không tên một template kiến trúc đã chuẩn bị để chọn sẵn.
+
+\section{Artifact và cách tái lập}
+\begin{longtable}{L{3.2cm}L{11.7cm}}
+\toprule Nhóm & Địa chỉ và thông tin đối chiếu\\ \midrule\endfirsthead
+\toprule Nhóm & Địa chỉ và thông tin đối chiếu\\ \midrule\endhead
+LLM thật R10 & \code{runs/quantum-studio/extractions/studio-extraction-27a21d47af5946dabab49d96d2cf7ae3/}\\
+Trước review & \code{checkpoint-ca7994d55948402f85ed15093e7b816a}\\
+Sau correction & \code{checkpoint-bfb94996459b4a2b9dd3388a960ec4f1}\\
+Chọn B & \code{review-4f73eb8b5e4040b0a36f6806f8c70719}; note ghi PREPARED\_FIXTURE\\
+Input thêm REQ-04 & \code{checkpoint-5c305b04d8ac48ebb6620ed16958a0ac}\\
+Audit UI/trace & \code{runs/quantum-studio/demo-research-validation/demo-scope-20261129-27a21d47/}\\
+Target cuối & \code{runs/quantum-studio/quality-goals/quality-goals-e96180927ca34f69bdede37c4257dfc0/}\\
+Source-only C3 & \code{runs/quantum-studio/studies/studio-source-only-v2-sentence-20261129-c3/}; 40 row trắng; chưa inference\\
+Source ledger & \code{docs/research/STUDIO_SOURCE_LEDGER.md}\\
+Scope và demo audit & \code{docs/research/DEMO_RESEARCH_SCOPE.md}; \code{docs/demo/STUDIO_RESEARCH_DEMO_VALIDATION.md}\\
+\bottomrule
+\end{longtable}
+
+Raw run/checkpoint được giữ local và không đưa vào Git. Vì vậy, người nhận
+chỉ có repository có thể tái tạo fixture và chạy lại mã, nhưng không được coi
+một inference mới là phục hồi byte-for-byte của response cũ.
+Các lệnh kiểm và chạy chính:
+\begin{quote}\small\ttfamily
+.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m pytest -q\\
+.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m compileall -q app.py eqcr\\
+.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m streamlit run app.py --server.port 8501
+\end{quote}
+Target fixture được tái tạo bằng \code{scripts/check_studio_quality_goals.py}
+với \code{--sizes 6 12 50 --time-limit 2 --checkpoints}. Lệnh tạo run mới và
+không sửa các run trước. Có thể mở checkpoint trước review trên UI để người
+dùng tự thực hiện correction; actor là nhãn lịch sử, không yêu cầu xác thực
+danh tính. Quyết định thử do agent thực hiện phải giữ PREPARED\_FIXTURE.
+
+\section{Đối chiếu toàn bộ nguồn tham khảo}
+Hai mươi bốn nhóm S01--S24 của source ledger được ánh xạ dưới đây; S15/S16/S20
+có nhiều tài liệu kỹ thuật nên số mục bibliography lớn hơn 24. Báo cáo bổ sung
+QuickXplain và sách về architectural quantum để làm rõ thuật ngữ và phạm vi.
+Tài liệu thực hành, tiêu chuẩn và API docs được phân biệt với bài báo khoa học.
+
+\footnotesize
+\begin{longtable}{L{0.8cm}L{4.0cm}L{9.7cm}}
+\toprule Mã & Nguồn & Vai trò và giới hạn áp dụng\\ \midrule\endfirsthead
+\toprule Mã & Nguồn & Vai trò và giới hạn áp dụng\\ \midrule\endhead
+S01 & ISO/IEC 25010:2023 \cite{ISO25010} & Vocabulary chất lượng; đối chiếu trang mô tả/abstract và edition, không nhận có toàn văn tiêu chuẩn hoặc chứng nhận quality PASS.\\
+S02 & ATAM \cite{ATAM} & Tổ chức phân tích trade-off; không cung cấp bộ hệ số 3/6/1/2/2 của Studio.\\
+S03 & Architectural tactics \cite{Tactics} & Scenario sáu phần; hai adapter bound hiện tại do repo thiết kế.\\
+S04 & Instance constraints \cite{Wagstaff} & Biểu diễn cùng/khác nhóm; policy transaction và store là quyết định kiến trúc của repo.\\
+S05 & MUS enumeration \cite{MARCO} & Cơ sở MUS/MCS; chưa triển khai MARCO.\\
+S06 & Weighted partial MaxSAT \cite{WPM2} & Phân biệt hard/soft và chi phí sửa; chưa triển khai WPM2.\\
+S07 & Robust optimization \cite{Robust} & Bối cảnh bất định; Studio dùng tập mode rời rạc, không dùng ngân sách \(\Gamma\).\\
+S08 & Many-objective refactoring \cite{ManyObjective} & Đặt mục tiêu có mô hình đánh giá; chưa tái lập NSGA-II/LQN hoặc kết quả của bài.\\
+S09 & Requirements smells \cite{Smells} & Cảnh báo hỗ trợ review; không coi guard là semantic oracle. Metadata DOI đối chiếu Crossref; không nhận đã đọc lại toàn văn trong lần biên soạn này.\\
+S10 & TraceLLM \cite{TraceLLM} & Prompt và traceability; task/dataset/metric của bài khác Studio.\\
+S11 & Multi-LLM elicitation \cite{Curto} & Tham khảo đánh giá và vai trò con người; không nhận triển khai multi-LLM. Năm tập báo 2027, online 03/11/2026.\\
+S12 & Test oracle survey \cite{Oracle} & Specification/metamorphic/human oracle; không biến fixture oracle thành nhãn độc lập.\\
+S13 & Coordination avoidance \cite{Bailis} & Invariant và operation; chưa triển khai I-confluence hoặc chứng minh invariant nghiệp vụ.\\
+S14 & Transaction commit \cite{Commit} & Bối cảnh coordination; không triển khai 2PC/Paxos Commit/Saga.\\
+S15 & Outbox/consumer \cite{Outbox,Idempotent} & Pattern thực hành cho probe tham chiếu; không phải peer-reviewed evidence của deployment.\\
+S16 & SQLite docs \cite{SQLiteTransaction,SQLiteAtomic} & Căn cứ transaction cục bộ của probe; không suy ra power-loss/storage-distributed correctness đã kiểm.\\
+S17 & EARS \cite{EARS} & Cấu trúc clause; chưa có parser EARS được đánh giá riêng.\\
+S18 & NFR classification \cite{NFRClassification} & Phân biệt phát hiện/phân loại NFR; không chuyển accuracy hoặc classifier của bài sang repo.\\
+S19 & CP-SAT-LP \cite{CPSAT} & Bài invited talk hai trang về solver; chi phí và partition encoding là thiết kế repo.\\
+S20 & OR-Tools v9.15 \cite{ORToolsStatus,ORToolsModel,ORToolsChannel} & API, channeling và status; OPTIMAL của objective không là liệt kê Pareto.\\
+S21 & LLM study guidelines \cite{LLMGuidelines} & Báo cáo prompt/model/session/metric/giới hạn; cite đúng arXiv v8 18/09/2026.\\
+S22 & Ollama structured outputs \cite{OllamaStructured} & Schema ở format/prompt; không bảo đảm đúng nghĩa.\\
+S23 & GCD \cite{GCD} & Phân biệt cấu trúc với chất lượng NLP; chưa tái lập GCD.\\
+S24 & Reference objectives \cite{ReferenceObjectives} & Đã đối chiếu metadata/summary chính thức, chưa có toàn văn. Target policy của repo không được nhận là ASF đầy đủ.\\
+Bổ sung & QuickXplain \cite{QuickXplain} & Hướng giải thích xung đột, chưa là thuật toán repo đang chạy.\\
+Bổ sung & Architecture quantum \cite{ArchitectureQuantum} & Thuật ngữ/practical context; không biến phân hoạch thành chứng minh deploy độc lập.\\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\clearpage
+\begin{english}
+\sloppy
+\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\bibitemsep}{2pt}
+\printbibliography[heading=bibintoc,title={Tài liệu tham khảo}]
+\end{english}
+\end{document}

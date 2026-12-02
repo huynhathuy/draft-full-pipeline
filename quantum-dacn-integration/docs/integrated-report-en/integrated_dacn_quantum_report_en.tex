@@ -1,0 +1,1788 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.25cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{\setmainfont{TeX Gyre Termes}}
+\IfFontExistsTF{Arial}{\setsansfont{Arial}}{\setsansfont{TeX Gyre Heros}}
+\IfFontExistsTF{Consolas}{\setmonofont{Consolas}[Scale=0.88]}{\setmonofont{Latin Modern Mono}[Scale=0.88]}
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setotherlanguage{vietnamese}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{unicode-math}
+\setmathfont{texgyretermes-math.otf}
+\unimathsetup{mathbf=sym}
+\usepackage{booktabs,longtable,tabularx,array,multirow}
+\usepackage{ragged2e}
+\usepackage{etoolbox}
+% Compatibility for longtable before the upstream 2026 glue fix (latex3/latex2e#1907).
+\makeatletter
+\patchcmd{\LT@output}{\vss}{\vskip\z@\@plus1fil\@minus\maxdimen}{}{}
+\patchcmd{\LT@output}{\vss}{\vskip\z@\@plus1fil\@minus\maxdimen}{}{}
+\makeatother
+\usepackage{graphicx,xcolor}
+\usepackage{tikz,pgfplots}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pgfplotsset{compat=1.18}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage[unicode,colorlinks=true,linkcolor=black,citecolor=teal!65!black,urlcolor=teal!65!black]{hyperref}
+\usepackage[backend=biber,style=numeric-comp,sorting=none,maxbibnames=99,giveninits=true,doi=true,url=true,isbn=true]{biblatex}
+\addbibresource{references.bib}
+\hypersetup{pdftitle={From Business Requirements to Components and Architectural Quanta},pdfauthor={Combined DACN and EQCR + QAME research}}
+\definecolor{ink}{HTML}{17343C}
+\definecolor{accent}{HTML}{16736B}
+\definecolor{pale}{HTML}{F1F6F4}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0.2em}
+\linespread{1.10}
+\raggedbottom
+\setcounter{tocdepth}{1}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.15}
+\setlength{\tabcolsep}{5pt}
+\captionsetup{font=small,labelfont=bf,skip=7pt}
+\setlist{itemsep=2pt,topsep=4pt,leftmargin=1.5em}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\sffamily DACN + EQCR + QAME}
+\fancyhead[R]{\small\sffamily Research report and demonstration evidence}
+\fancyfoot[C]{\small\thepage}
+\numberwithin{equation}{section}
+\newcommand{\ind}[1]{\symbf{1}\!\left[#1\right]}
+\newcommand{\pos}[1]{\left[#1\right]_{+}}
+\newcommand{\code}[1]{\nolinkurl{#1}}
+\newcommand{\status}[1]{\texttt{#1}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\HH}{\mathcal{H}}
+\newcommand{\PP}{\mathcal{P}}
+\newcolumntype{Y}{>{\RaggedRight\arraybackslash}X}
+\newcolumntype{L}[1]{>{\RaggedRight\arraybackslash}p{#1}}
+
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+{\sffamily\small DACN + EQCR + QAME \hfill 30 November 2026\par}
+\vspace{2.1cm}
+\noindent{\color{ink}\fontsize{27}{33}\selectfont\bfseries
+From Business Requirements\\
+to Components and\\
+Architectural Quanta\par}
+\vspace{0.6cm}
+\noindent{\Large Initial component analysis, evidence handoff\\
+and reviewed partition optimization\par}
+\vspace{0.8cm}
+\noindent{\color{accent}\rule{\textwidth}{1.1pt}}\par
+\vspace{0.65cm}
+\noindent This report combines initial component construction in DACN\_new
+with Quantum decomposition in EQCR + QAME. It follows requirements,
+clarification and operations through component modelling, evidence review,
+constraints, trade-offs and Quality Profiles. Formulas and worked examples
+are tied to inspected code and available runs.\par
+\vspace{1cm}
+\noindent\begin{tabularx}{\textwidth}{YYY}
+\toprule
+\textbf{BA $\to$ Component} & \textbf{Component $\to$ Quantum} & \textbf{Separate evidence}\\
+755 passed / 5 skipped in DACN & 370 passed in EQCR + QAME & LLM, fixtures, policies and review\\
+\bottomrule
+\end{tabularx}\par
+\vfill
+\noindent\textbf{Agreed scope.} A local demonstration and research tool.
+Production deployment and identity authentication are outside scope.
+Runtime measurement/calibration (G5) remains an accepted research limitation.
+\vspace{0.5cm}
+
+\noindent\small Upstream DACN snapshot: \code{06c7a24}.\\
+EQCR + QAME snapshot: \code{3cde83c}.\\
+English edition: 30 November 2026.\\
+The computational evidence is unchanged from the combined Vietnamese edition.
+\end{titlepage}
+\pagenumbering{roman}
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+Business requirements need more than a diagram. They first require an account
+of behaviour and responsibility, and then a defensible comparison of
+synchronous coupling, asynchronous boundaries, shared data and quality
+objectives. This report connects two implemented research modules while
+making the assumptions at their interface explicit.
+
+Component Model Studio in DACN\_new analyses structured BA requirements,
+clarification, operations, workflows, data and rules. It proposes logical
+components, responsibilities, mappings, dependencies and quality needs.
+Code assigns identifiers and checks references; reviewers decide on model
+revisions. Quantum Studio in EQCR + QAME consumes a component catalogue and
+reviewed evidence, evaluates five structural costs and hard constraints, and
+compares partitions through Pareto dominance, ranking and optional targets.
+
+Their contracts differ. A dependency does not identify SYNC/ASYNC behaviour,
+logical data does not determine store policy, and quality kinds do not map
+unconditionally to ISO characteristics. The proposed handoff preserves sources,
+revision, scope, assumptions and review. It is distinguished from an
+application importer that has not yet been implemented.
+
+An offline harness reads handwritten clinic gold from the pinned upstream
+snapshot. With explicit prepared policies, five partitions yield three feasible
+alternatives; changing one ASYNC relationship to SYNC changes the leader from
+P004 to P002. This is fixture-based evidence, not new LLM inference or human
+annotation. Separate downstream results include a trial correction following
+an actual qwen3:4b response: P031 increases from 5 to 7 while retaining the
+same 37 feasible partitions. A prepared target revision from 900 to 9,000 ms
+changes the preferred partition from P035 to P011. Both changed and unchanged
+leaders are explained by the cost terms.
+
+Upstream CI reports 755 tests passed and 5 skipped; downstream CI reports
+370 passed. These verify software behaviour rather than semantic accuracy.
+Author-reported LLM-judge scores, local development inference and prepared
+oracles remain separate. A common independent reference set and runtime
+quality measurements are absent. The English edition retains the same
+evidence and limitations and adds no model runs or empirical results.
+\clearpage
+{\small\tableofcontents}
+\clearpage
+\pagenumbering{arabic}
+\section{Problem and research questions}
+\subsection{Two gaps between requirements and architecture}
+A business analyst may state that at most one of two patients competing for
+the same slot can receive confirmation, or that server response time must
+remain below a p95 target. Before drawing an architecture, the system must
+identify the behaviour, assign responsibilities, and preserve the relevant
+business rules. Even after components have been identified, their appropriate
+architectural grouping remains a separate decision.
+
+The first gap lies between obligations in requirements and a traceable logical
+component model. The second lies between that model and alternative Quantum
+partitions with explicit trade-offs. A successfully rendered diagram does not
+close either gap. Each decision needs a source, an account of whether it came
+from an LLM or a policy, a review status, and an explanation of its downstream
+effect.
+
+This report combines Component Model Studio in DACN\_new, developed by Truong
+Xuan Sang, with Quantum Studio in EQCR + QAME
+\cite{DACNRepo,DACNReport,RepoSnapshot,PriorQuantumReport}. The former constructs
+initial components; the latter optimizes a partition of a supplied component
+catalogue. A handoff contract and an offline fixture experiment connect the two
+research models. An automatic connection between their user interfaces has
+not been implemented.
+
+\subsection{Research questions and scope}
+Four questions organize the report:
+\begin{enumerate}
+\item How are requirements, workflows, data and business rules transformed into
+operations, components and responsibilities, and what still requires review?
+\item Which evidence can be transferred to the Quantum model without inventing
+interaction modes, data policies or hard constraints?
+\item Once an allocation or relationship is reviewed, can it causally change
+costs, ranking, a partition or a profile in an observable way?
+\item What do the available results establish about software behaviour, and
+what additional evidence would establish semantic or runtime quality?
+\end{enumerate}
+The agreed scope is a local demonstration and research tool for decomposition.
+Architecture style selection, fine-tuning, large RAG and a new deployment
+system are excluded. G5, the absence of runtime measurement and calibration,
+is an accepted research limitation. Independent reference labels are required
+for semantic metrics, but their absence does not block an interactive demo.
+
+\subsection{Components, Quanta and the meaning of a result}
+An initial component represents a business capability or a justified technical
+responsibility. The architectural quantum concept provides a practical way to
+consider cohesion and dependencies \cite{ArchitectureQuantum}. In this
+implementation, a Quantum is a candidate group in a partition. Co-location
+does not establish independent build, deployment or recovery; separation does
+not supply a coordination protocol. The solver runs classical combinatorial
+algorithms, not quantum computing. Feasibility and optimality claims apply
+to the declared model and its constraints.
+
+\section{Research foundations and their use}
+\subsection{Quality requirements and architectural trade-offs}
+ISO/IEC 25010:2023 defines nine product quality characteristics
+\cite{ISO25010}. Studio uses Functional suitability, Performance efficiency,
+Compatibility, Interaction capability, Reliability, Security, Maintainability,
+Flexibility and Safety as vocabulary. A label alone supplies neither a metric
+nor an architectural boundary.
+
+ATAM provides a basis for examining architectural risks and trade-offs, while
+the SEI tactics work relates quality concerns to architectural decisions
+\cite{ATAM,Tactics}. This work does not reproduce a complete ATAM assessment.
+Its conditional adapters support only two metrics; other concerns remain
+visible without a fabricated numerical result. Many-objective optimization
+research motivates comparing competing non-functional concerns, but the five
+specific costs used here are repository policies \cite{ManyObjective}.
+
+\subsection{Requirement interpretation, traceability and review}
+EARS motivates explicit requirement clauses and conditions \cite{EARS}.
+Requirements smells can guide review \cite{Smells}, and NFR classification
+research distinguishes recognizing a concern from assigning its type
+\cite{NFRClassification}. Studio's checks and vocabulary do not reproduce
+these studies' classifiers or evaluation results.
+
+TraceLLM studies prompt-based requirements traceability, and Curto and
+colleagues examine multi-LLM elicitation pipelines
+\cite{TraceLLM,Curto}. They inform the organization of evidence and evaluation
+questions. The local Quantum workflow uses qwen3:4b; it does not inherit
+either paper's dataset, accuracy or multi-model implementation.
+
+\subsection{Constraints, optimization and conflict explanation}
+Must-link and cannot-link constraints have a basis in constrained clustering
+\cite{Wagstaff}. Studio combines their co-location/separation interpretation
+with architectural policies for local transactions and shared stores.
+MUS/MCS and weighted partial MaxSAT distinguish explanations of inconsistency
+from cost-based repair \cite{MARCO,WPM2}. QuickXplain is another approach to
+explaining over-constrained problems \cite{QuickXplain}. The repository does
+not implement MARCO, WPM2 or QuickXplain: it uses graph closure, bounded
+partition enumeration and time-bounded CP-SAT.
+
+The CP-SAT-LP paper and OR-Tools documentation support the solver mechanisms,
+integer model and status interpretation
+\cite{CPSAT,ORToolsStatus,ORToolsModel,ORToolsChannel}. The architectural
+objective and its encoding must still be justified and checked separately.
+
+\subsection{Uncertainty, reference objectives and evidence}
+Bertsimas and Sim study robustness under uncertain data \cite{Robust}.
+Studio instead evaluates reviewer-declared discrete interaction hypotheses;
+it does not implement their uncertainty budget \(\Gamma\) or probabilistic
+guarantees. Wierzbicki provides a foundation for reference objectives
+\cite{ReferenceObjectives}. The repository's clipped, rounded target excess
+and lexicographic policy are not a full reproduction of an achievement
+scalarizing function.
+
+The test oracle survey distinguishes specifications, metamorphic testing and
+human oracles \cite{Oracle}. LLM study guidelines motivate reporting model,
+prompt, session, cost, metrics and limitations \cite{LLMGuidelines}. Hashes,
+checklists and prepared oracles do not replace independent semantic labels.
+
+\section{Combined research architecture and contributions}
+\subsection{Two successive architectural decisions}
+Component discovery determines which operations and responsibilities belong
+together. Quantum decomposition then determines how those components should
+be grouped under interaction, data and quality policies. They share evidence
+but have different decision spaces. Combining them into one unconstrained
+diagram-generation call would conceal where design choices enter.
+
+DACN is inspected at \code{06c7a24}; the downstream application is inspected
+at \code{3cde83c}. The downstream formulas and results are retained from the
+Vietnamese report dated 29 November 2026. This English edition and the
+combined Vietnamese edition are separate artifacts; neither overwrites the
+earlier report.
+
+\begin{table}[htbp]\centering\small
+\caption{Responsibilities and available evidence}
+\begin{tabularx}{\textwidth}{L{3.0cm}YY}
+\toprule Part & Decision & Evidence\\ \midrule
+DACN\_new & Operations, logical components, responsibilities, mappings and quality needs & Pipeline 0--9, gold fixtures, code, CI and author-reported results\\
+EQCR + QAME & Component partition, constraints, costs, trade-offs and profiles & Optimizer, review UI, local LLM traces, regression and stored runs\\
+Handoff & Source/revision preservation, scope, mode and policy review & Proposed contract and offline fixture harness; no UI importer\\
+Semantic study & Correct, missing or incorrect interpretations & No common independently labelled reference set yet\\
+\bottomrule\end{tabularx}\end{table}
+
+\subsection{Overall flow}
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=10mm and 5mm,
+b/.style={draw=accent,fill=pale,align=left,text width=4.35cm,minimum height=1.45cm,inner sep=6pt,font=\small},
+a/.style={-{Stealth[length=2mm]},thick,draw=ink}]
+\node[b] (ba) {\textbf{BA requirements}\\FR, NFR, criteria, constraints and conditions};
+\node[b,right=of ba] (op) {\textbf{Behaviour analysis}\\Clarification, operations, data, rules and workflows};
+\node[b,right=of op] (co) {\textbf{Initial components}\\Responsibilities, mappings, dependencies, quality and review};
+\node[b,below=of co] (br) {\textbf{Reviewed handoff}\\Source/revision, ISO scope, mode and policies};
+\node[b,left=of br] (qu) {\textbf{Quantum partitioning}\\Hard rules, five costs, Pareto and selection};
+\node[b,left=of qu] (out) {\textbf{Research outputs}\\Quanta, characteristics, interactions and Quality Profiles};
+\draw[a](ba)--(op);\draw[a](op)--(co);\draw[a](co)--(br);\draw[a](br)--(qu);\draw[a](qu)--(out);
+\end{tikzpicture}
+\caption{Combined architecture. The handoff is a contract and fixture
+experiment; the two surrounding pipelines have separate implementations.}
+\end{figure}
+
+The original DACN design also discusses knowledge retrieval, architectural
+styles and deployment diagrams \cite{DACNReport}. These later stages are not
+claimed as implemented by the combined work. The demonstration stops at
+explainable Quantum candidates. It does not require a production platform or
+reviewer identity authentication.
+
+\section{From BA requirements to an initial component model}
+\subsection{Input}
+Let the business input be
+\begin{equation}
+ B=(X,U,R_F,R_N,C_B,\pi_{\mathrm{metric}},O_{\mathrm{cond}}).
+\end{equation}
+\(X\) is the context, \(U\) the actors, \(R_F\) the functional requirements,
+\(R_N\) the non-functional requirements, \(C_B\) the BA constraints,
+\(\pi_{\mathrm{metric}}\) the metric ordering, and \(O_{\mathrm{cond}}\) the
+operating conditions. Each requirement has an ID, text, acceptance criteria
+and possibly null priority. Constraints have mandatory priority. Unknown peak
+load or resource budgets remain null rather than becoming invented values.
+
+DACN orders response time p95, sustainable throughput, CPU utilisation and
+scaling gain. This is neither a ranking of all ISO characteristics nor the
+Quantum cost-weight vector. Translating those priorities into partition
+weights would be an additional policy decision.
+
+The shipped cases contain 5 requirements for clinic, 51 for mama-crm and 34
+for biking2. Mama-crm has 19 FRs, 19 NFRs and 13 constraints; biking2 has 9,
+9 and 16 respectively. These input counts do not measure correctly extracted
+obligations.
+
+\subsection{The ten implemented DACN steps}
+These are the actual step names 0--9 in DACN, distinct from the ten logical
+steps used later to explain the downstream Studio.
+\begin{longtable}{L{0.9cm}L{2.9cm}L{6.1cm}L{4.8cm}}
+\caption{From structured requirements to a reviewable initial model}\\
+\toprule Step & Task & Main processing & Output\\ \midrule\endfirsthead
+\toprule Step & Task & Main processing & Output\\ \midrule\endhead
+0 & Input & Schema and cross-field checks on IDs, actors and metric ordering & SystemInput and findings\\
+1 & Clarify & Gaps/conflicts; one question with three options & BA answers and separate assumptions\\
+2 & Workflows & Actors, operations, data, business rules and light workflows & Source-linked operation--data--rule records\\
+3 & Components & Group operations; a second LLM call states responsibilities & Components and boundary rationales\\
+4 & Mapping & Map requirements and criteria to responsibilities & Primary/supporting links and coverage\\
+5 & Interactions & Dependencies, scenario walkthroughs and concerns & Relationships with basis and issues\\
+6 & Characteristics & Quality needs per operation and architectural effects & Characteristics and boundary proposals\\
+7 & Restructure & Apply patches/remap; reanalyse steps 5--6 & Revisions, changes and open issues\\
+8 & Render & Model to PlantUML to SVG; validate references and drawing & Diagram and same-revision package\\
+9 & Review & Accept/reject the rendered revision & Appended decisions and remaining issues\\
+\bottomrule\end{longtable}
+
+Each LLM step uses prompt, structured output, normalization and record-level
+checks. Code assigns IDs and reverse relations. Invalid records may be
+isolated while others survive, so \code{ok} must be read with findings and open
+issues. It is not a semantic quality certificate.
+
+\subsection{Clarification and provisional assumptions}
+Step 1 offers three LLM-proposed answers and a recommendation. A BA can choose
+one or provide different text. When a question is skipped, the recommended
+option may be used provisionally, separately from BA answers, while the
+question remains open. ADR 0003 documents this deliberate deviation from the
+original report \cite{DACNADR3}.
+\begin{equation}
+ x\text{ depends on an unconfirmed assumption}
+ \Longrightarrow \operatorname{basis}(x)=\mathrm{unknown}.
+\end{equation}
+The reverse implication does not hold: a record with a different basis is not
+automatically correct. Inferred design interpretations are also distinct
+from stated facts. Questions needed only later may retain an assumed answer
+in openQuestions without passing it to steps 2--7, preventing fabricated load
+or placement information from driving component modelling. Skipping a
+question does not constitute approval for downstream use.
+
+\subsection{Operations, data and business rules}
+Let \(O,D_L,G_B,W\) denote operations, logical data, business rules and
+workflows. An operation records actors, source refs, reads, writes and rule
+IDs. A SourceRef identifies a requirement and an optional zero-based criterion
+index; null refers to the whole requirement. Reverse links are deterministic:
+\begin{align}
+ \operatorname{readBy}(d)&=\{o\in O:d\in\operatorname{read}(o)\},\\
+ \operatorname{writtenBy}(d)&=\{o\in O:d\in\operatorname{write}(o)\}.
+\end{align}
+Workflows retain ordered operations, textual conditions and exceptions; they
+are not formally complete state machines. Logical data records specify no
+physical schema, replica, store ownership or transaction mechanism. They
+cannot directly become KEEP\_SHARED stores.
+
+\subsection{Component boundaries}
+Let \(\alpha(o)\subseteq C_0\) identify components holding operation \(o\).
+The desired ownership condition is
+\begin{equation}
+ n_o=\sum_{c\in C_0}\ind{o\in\operatorname{ops}(c)}=1.
+\end{equation}
+In the inspected main branch, STEP3-SHARED-OPERATION is informational and
+STEP3-UNASSIGNED-OPERATION is a warning. This is a diagnostic criterion rather
+than a hard gate. PR \#2, which proposes blocking invalid assignment, was
+still open on 30 November. Its changes are not described as merged behaviour.
+
+The glossary and ADR 0001 guide grouping by shared capability, main data and
+business rules \cite{DACNADR1}. Shared data alone is insufficient to merge.
+Source-backed differences in quality needs justify considering a split, not
+requiring one. A shared rule with its own logic or data can become a
+component; a condition merely limiting who starts an operation usually stays
+with that operation.
+
+Clinic gold groups booking OP1 and cancellation OP2 into C1 Appointment
+Management, and viewing operations OP3/OP4 into C3 Data Lookup. C2 Access
+Control has shared-rule responsibilities but no operation of its own.
+Consequently, an empty operation list does not itself invalidate a component,
+and a long operation list does not itself establish excessive breadth.
+These are prompt/review criteria, not a proved clustering objective.
+
+Step 3 normally makes two calls when processing can continue: grouping, then
+responsibilities. Code assigns IDs to surviving records. An NFR such as a p95
+target should remain a quality need rather than being duplicated as the same
+functional responsibility in every component.
+
+\subsection{Requirement mapping and coverage}
+For acceptance criteria \(AC(r)\), the mapping targets and their count are
+\begin{equation}
+ T_B=\{(r,\varnothing):r\in R_F\cup R_N\cup C_B\}
+ \cup\{(r,j):0\leq j<|AC(r)|\}.
+\end{equation}
+\begin{equation}
+ |T_B|=|R_F\cup R_N\cup C_B|+\sum_r|AC(r)|.
+\end{equation}
+The LLM proposes primary/supporting responsibility links and a status:
+covered, partial, not\_covered, system\_wide or unknown. Code derives component
+IDs, unmapped targets and counters. Let \(N_m,N_c,N_{ac,c}\) count mapped
+targets, covered targets and covered criteria:
+\begin{equation}
+ C_{\mathrm{map}}=\frac{N_m}{|T_B|},\qquad
+ C_{\mathrm{covered}}=\frac{N_c}{|T_B|},\qquad
+ C_{\mathrm{AC}}=\frac{N_{ac,c}}{\sum_r|AC(r)|}.
+\end{equation}
+Zero denominators remain null/not applicable. These are descriptive ratios
+over retained records, not recall against independently labelled obligations.
+
+Clinic gold has 5 requirements and 10 criteria, giving 15 targets: 15 mapped,
+8 covered, 1 partial and 6 system-wide; 6 of 10 criteria are covered. Thus
+mapping is 100\%, covered-target share is \(8/15\approx53.33\%\), and
+criterion coverage is 60\%. All three figures coexist without implying
+complete semantic coverage.
+
+\subsection{Dependencies and operation-level quality needs}
+DACN relationships record from/to, capability, source IDs, basis and
+rationale, plus operation/workflow links internally. Their contract has no
+SYNC/ASYNC field. UML 2.5.1 Section 7.7.3.1 assigns no runtime semantics to
+Dependency, so an arrow cannot establish that its caller waits for completion
+\cite{UML251}.
+
+For characteristic \(h\), component scope is derived through operations:
+\begin{equation}
+ \Gamma(h)=\{c\in C_0:
+   \operatorname{ops}(c)\cap\operatorname{ops}(h)\ne\varnothing\}.
+\end{equation}
+A characteristic retains quality kind, source, goal, conditions, priority,
+architectural effect, verification and questions. Priority is the highest
+declared source priority; absence remains null. An empty operation scope may
+mean system-wide concern, not allocation to every component.
+
+The DACN quality enum contains performance, scalability, availability,
+reliability, security, privacy, \code{data_integrity}, auditability, modifiability,
+interoperability, deployment, other and unknown. They are not the nine-value
+ISO enum. Performance can motivate Performance efficiency, and modifiability
+can concern Maintainability. Data integrity needs contextual interpretation;
+deployment is often a constraint. No unconditional lookup table establishes
+the correct ISO allocation.
+
+Clinic CH2 assigns the two-second p95 concern to OP1--OP4, hence C1/C3, but
+marks architectural=false because their needs do not differ enough to justify
+a split. R3 must still survive handoff and profiling. Conversely, CH1 and CH3
+being architectural=true does not automatically create must-link or
+cannot-link constraints.
+
+\subsection{Restructuring, rendering and review}
+Step 7 proposes patches to the current model: new components, operation or
+responsibility moves, responsibility merges, rationales and relationships.
+Code applies changes, removes emptied components where appropriate, remaps
+requirements and increments revisions. At most two restructure passes return
+to steps 5--6. No progress or a pass limit leaves issues open.
+
+Step 8 deterministically generates PlantUML/SVG and checks references, with a
+finding when layout falls back. Step 9 appends accept/reject decisions for the
+rendered revision. Acceptance can coexist with open issues and warnings; it
+does not confirm every assumption, decide interaction modes or measure quality.
+
+\code{pipeline/to-model.ts} strips operationIds, workflowIds and internal
+revision from the rendering model. Handoff therefore needs the full
+same-revision model and analysis/characteristic artifacts, not only SVG or the
+reduced rendering contract.
+
+\subsection{Stability and descriptive metrics}
+For FRs common to two runs, let \(t_A(i,j)=1\) when a component in run \(A\)
+holds both requirements. Pair agreement is
+\begin{equation}
+ RI(A,B)=\frac{\sum_{i<j}\ind{t_A(i,j)=t_B(i,j)}}{\binom{|R_F^\cap|}{2}}.
+\end{equation}
+It is null below two shared FRs. If \(\mathcal G_A,\mathcal G_B\) are the
+distinct non-empty FR sets held by components, the implemented Jaccard is
+\begin{equation}
+ J_{\mathrm{group}}(A,B)=
+ \frac{|\mathcal G_A\cap\mathcal G_B|}{|\mathcal G_A\cup\mathcal G_B|}.
+\end{equation}
+This compares sets of component FR sets, not graph edges or component names.
+An empty union yields null; displayed matrix diagonals use the convention 1.
+The missing-source-ID share for relationships \(E_0\) is
+\begin{equation}
+ U_{\mathrm{ref}}=
+ \frac{|\{e\in E_0:\operatorname{src}(e)=\varnothing\}|}{|E_0|}.
+\end{equation}
+A source-linked but misinterpreted edge is not in that numerator. Neither
+zero missing references nor perfect stability establishes semantic accuracy.
+
+Let \(Q\) contain questions with text, \(u(d)\) operations reading/writing data
+\(d\), and \(u(g)\) operations using rule \(g\). Other implemented ratios are
+\begin{align}
+ S_{\mathrm{options}}&=
+ \frac{|\{q\in Q:|options(q)|=3,\ 0\leq recommended(q)<3\}|}{|Q|},\\
+ S_{\mathrm{singleData}}&=
+ \frac{|\{d\in D_L:|u(d)|=1\}|}{|D_L|},\\
+ S_{\mathrm{sharedRule}}&=
+ \frac{|\{g\in G_B:|u(g)|\geq2\}|}{|G_B|}.
+\end{align}
+Zero denominators yield null. Basis labels are counted directly; missing
+labels count as unknown, whereas a missing artifact makes its metric null.
+Unassigned operations can be checked with \( |\{o:n_o=0\}| \).
+
+Trace cost is aggregated as
+\begin{equation}
+ N_{\mathrm{calls}}=\sum_s n_s,\quad
+ N_{\mathrm{tokens}}=\sum_s(p_s+c_s),\quad
+ t_{\mathrm{LLM}}=\frac{\operatorname{round}(\sum_s t_s^{(\mathrm{ms})})}{1000}.
+\end{equation}
+The upstream script sums available token/time fields, so metadata completeness
+also matters. Replay runs are excluded from across-run stability unless
+include-replays is explicitly enabled. These measurements complement, rather
+than replace, semantic review.
+
+\section{Handoff contract from components to Quantum}
+\subsection{Transferable fields and additional decisions}
+Represent a component package at revision \(\rho\) by
+\begin{equation}
+ Z^\rho=(B^\rho,O^\rho,C_0^\rho,E_0^\rho,H^\rho,
+           \mathcal M^\rho,\mathcal U^\rho,\mathcal V^\rho).
+\end{equation}
+Here \(H\) contains characteristics, \(\mathcal M\) mappings, \(\mathcal U\)
+open questions/findings, and \(\mathcal V\) review history. A policy/review
+configuration \(\eta\) transforms it into
+\begin{equation}
+ \Phi_\eta(Z^\rho)=(I^{(t)},L,\mathcal U_{\mathrm{handoff}}).
+\end{equation}
+\(L\) preserves lineage and \(\mathcal U_{\mathrm{handoff}}\) preserves
+unrepresented or unresolved material. A sidecar does not authorize dropping a
+constraint and claiming the whole input satisfied. This contract is a report
+contribution, not an implemented application endpoint.
+
+\begin{longtable}{L{3.5cm}L{4.5cm}L{7.0cm}}
+\caption{Proposed handoff rules}\\
+\toprule DACN source & Downstream destination & Required interpretation\\ \midrule\endfirsthead
+\toprule DACN source & Downstream destination & Required interpretation\\ \midrule\endhead
+Internal component & Component ID/name & Preserve injective identity and responsibility lineage\\
+External system & Context outside partition & Do not silently treat it as an internal mergeable component\\
+Requirements/criteria & Source-linked requirements & Preserve text, priority, criteria and source location\\
+Dependency & Interaction hypothesis & Keep mode UNKNOWN until reviewed\\
+Operation-level quality & ISO allocation candidate & Review taxonomy and the responsible scope\\
+Data reads/writes & Logical data usage & Do not infer store ownership or split policy\\
+Consistency rule & Coordination obligation & Not automatically a local transaction\\
+BA constraint & Constraint register & Check representability by the three hard-rule types\\
+Revision acceptance & Package review status & Does not overwrite basis or evidence-level review\\
+Questions/findings & Unresolved sidecar & Preserve their scope; missing information is not PASS\\
+\bottomrule\end{longtable}
+
+\subsection{Traceability to a Quantum}
+An ID mapping \(\mu\) must be injective:
+\begin{equation}
+ c_1\ne c_2\Longrightarrow \mu(c_1)\ne\mu(c_2).
+\end{equation}
+DACN allows opaque IDs; Studio restricts syntax and length to 32 characters.
+Truncation or normalization must not cause collisions. A bidirectional
+mapping must retain original IDs and requirement/criterion pairs.
+
+For partition \(P\), characteristic routing is
+\begin{equation}
+ \mathcal Q_P(h)=\{g_P(\mu(c)):c\in\Gamma(h)\}.
+\end{equation}
+and the complete trace is
+\begin{equation}
+ (r,j)\ \longrightarrow\ o\ \longrightarrow\ c\
+ \longrightarrow\ \mu(c)\ \longrightarrow\ Q_k.
+\end{equation}
+A responsibility without an operation keeps its direct responsibility path;
+no operation is invented for bookkeeping. Allocating a security NFR to the
+shared-rule component C2 still needs evidence, rather than reliance on its name.
+
+\subsection{ISO allocations and architectural policies}
+An allocation needs a current decision about \(r,\ell,S_{r,\ell}\): the
+requirement, ISO label and responsible component scope. Confirmed duplicates
+can share a root; equal ISO labels alone do not merge distinct targets.
+Architectural=false does not discard an NFR, and architectural=true does not
+force co-location or separation. Participation in spread/mix remains a
+downstream allocation policy.
+\begin{equation}
+ \operatorname{dependency}(u,v)\not\Rightarrow
+ \operatorname{mode}(u,v)=\mathrm{SYNC}.
+\end{equation}
+Shared data likewise does not establish KEEP\_SHARED, and business consistency
+does not establish LOCAL\_TRANSACTION. Source, scenario and review must
+determine these policies. Clinic R5 requires local execution/data residency:
+two Quanta may both remain local. The partition solver models neither
+placement nor egress, so R5 stays in the register rather than being marked
+satisfied by a low design score.
+
+\subsection{Review and revision}
+The proposed evidence-use condition is
+\begin{equation}
+ \operatorname{usable}(e)=
+ \operatorname{current}(e,Z^\rho)\land
+ \operatorname{sourceKnown}(e)\land
+ \operatorname{scopeChecked}(e)\land
+ \operatorname{reviewedForUse}(e).
+\end{equation}
+This is an evidence-management condition, not an entailment proof. Inferred
+claims still need review; unknown claims require clarification before being
+called verified. Unknown existence of an edge and unknown mode of an existing
+edge are different uncertainties.
+
+Lineage should retain the repository commit, source file and pointer,
+requirement and criterion IDs, revision, digest, raw and proposal references,
+and review provenance. Hashes detect
+drift, not correctness. After an operation split or move, scopes, dependencies
+and affected evidence must be rebuilt. A fresh diagram alone cannot validate
+old allocations against a different revision.
+
+\subsection{Capacity and algorithmic boundaries}
+Studio accepts at most 50 components and 40 requirements. Clinic fits with
+3 and 5; biking2's 34 requirements fit only if its generated component count
+also fits. Mama-crm's 51 requirements cannot be imported intact. Silently
+dropping eleven requirements would invalidate an end-to-end claim. A separate
+schema change or an explicitly restricted study scope is required. This report
+changes neither application schema nor source text to bypass validation.
+
+The optimizer groups supplied components; it cannot split OP1 out of C1.
+Operation-level quality differences that justify component restructuring must
+return to the upstream step, followed by a new handoff and partition run.
+
+
+\section{Downstream input, output and provenance}
+\subsection{Formal input}
+The Quantum input at revision \(t\) is
+\begin{equation}
+ I^{(t)}=(V,E,D,R,A,M,\Pi,\mathcal{S}).
+\end{equation}
+\(V=\{v_1,\ldots,v_n\}\) is the component catalogue; \(E\) contains directed
+interactions, \(D\) stores, \(R\) source-identified requirements, \(A(v)\)
+quality objectives, \(M\) modes and conditions, \(\Pi\) grouping policies and
+review permissions, and \(\mathcal S\) reviewed scenarios.
+
+\begin{table}[htbp]\centering\small
+\caption{Input fields and their role in partitioning}
+\begin{tabularx}{\textwidth}{L{3.0cm}YY}
+\toprule Data & Main fields & Role\\ \midrule
+Component & ID, name, manual characteristics & Partition unit and concern ownership\\
+Requirement & ID, text, kind, scope, ISO allocations & Source and reviewed allocation\\
+Interaction & Endpoints, mode, impact, transaction flag & Crossing cost or must-link\\
+Store & Members, policy, weight & Hard co-location or split cost\\
+Review/policy & Action, rationale, actor, provenance, digest & Applied decision and freshness\\
+Quality scenario & Six parts, scope/path, target, assumptions & Conditional profile or target objective\\
+\bottomrule\end{tabularx}\end{table}
+
+The catalogue is supplied to this module, potentially through the handoff.
+The downstream LLM proposes responsible components from that catalogue; it
+does not discover an entire production architecture. Declared requirement
+scope alone is not a confirmed ISO allocation.
+
+\subsection{Identity of a quality objective}
+For NFR \(r\) and ISO label \(\ell\), an objective is
+\begin{equation}
+ a=(\operatorname{root}(r),\ell).
+\end{equation}
+Two Reliability requirements may have different triggers, thresholds and
+scopes. Only a reviewed duplicate relation joins their roots, retaining all
+original source IDs. With manual concerns \(A_{\mathrm{manual}}\) and applied
+allocation scope \(S_{r,\ell}\),
+\begin{equation}
+ A(v)=A_{\mathrm{manual}}(v)\;\cup\;
+ \{(\operatorname{root}(r),\ell):v\in S_{r,\ell},\ r=\operatorname{root}(r)\}.
+\end{equation}
+Free-form business labels remain available alongside ISO labels; they are not
+presented as standardized ISO characteristics.
+
+\subsection{Outputs and evidence categories}
+Outputs include assignments, vectors, scores/ranking, Pareto scope, cost
+drivers, characteristics per Quantum, interaction hypotheses and Quality
+Profiles. The selected diagram is distinct from the recommendation.
+Checkpoints retain inputs, proposals, decisions and view state.
+
+\begin{table}[htbp]\centering\small
+\caption{Provenance categories used throughout the report}
+\begin{tabularx}{\textwidth}{L{4.0cm}Y}
+\toprule Origin & Interpretation\\ \midrule
+Source requirement & Input text with an ID/span; stakeholder-supplied or explicitly prepared\\
+LLM proposal & Model-produced claim/frame, still subject to checks and review\\
+Deterministic transformation & Span lookup, normalization, vectors, grouping and export\\
+Architectural policy & Weights, hard rules, priorities and conditional models\\
+Human decision & A review decision; an actor label is not identity authentication\\
+Prepared fixture & Author/agent-prepared input, oracle, bound or trial decision\\
+\bottomrule\end{tabularx}\end{table}
+
+SOURCE\_BACKED means the reference/span has been mapped, not that its
+interpretation is correct. APPROVED records a decision, not an empirical
+test. UNKNOWN, UNRESOLVED, NOT\_MEASURED and INSUFFICIENT\_EVIDENCE retain their
+field-specific meanings.
+
+\section{Downstream pipeline from components to a Quantum decision}
+\subsection{Ten logical Studio stages}
+This is a logical explanation of the current Studio path, not a claim that
+its UI invokes the archived ten-stage \code{research_app.py} pipeline.
+\begin{longtable}{L{0.9cm}L{3.2cm}L{6.0cm}L{4.6cm}}
+\caption{Inputs, transformations and outputs of the downstream stages}\\
+\toprule Stage & Input & Processing & Output\\ \midrule\endfirsthead
+\toprule Stage & Input & Processing & Output\\ \midrule\endhead
+1 & Diagram and sources & Validate schema, IDs and membership; separate layout & Revised architecture\\
+2 & Selected requirements & Choose QUALITY, INTERACTION or SEPARATION task & Prompt/schema and digests\\
+3 & Local request & Call qwen3:4b; retain request, response and failures & Proposal or traceable failure\\
+4 & Proposal/source & Check references, span, frame, scope and freshness & Draft and issues\\
+5 & Draft & Approve/correct/reject/defer with provenance & Decision and separate applied payload\\
+6 & Current decisions & Build allocations/modes/policies, merge reviewed duplicates & Objectives and hard rules\\
+7 & Frozen problem & Enumerate or use CP-SAT; filter and evaluate & Candidates and search metadata\\
+8 & Feasible candidates & Dominance, ranking and distinct alternatives & A/B/C with scoped Pareto labels\\
+9 & Viewed assignment & Route concerns/edges and compute conditional profiles & Diagram, hypotheses and profiles\\
+10 & Selection/revision & Save review/checkpoint; revise and recompute & Traceable before/after history\\
+\bottomrule\end{longtable}
+
+\clearpage
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=11mm and 6mm,
+b/.style={draw=accent,fill=pale,rectangle,align=left,text width=4.35cm,minimum height=1.28cm,inner sep=7pt,font=\small},
+a/.style={-{Stealth[length=2.2mm]},thick,draw=ink}]
+\node[b](i){\textbf{Input}\\Components, requirements, concerns, edges and stores};
+\node[b,right=of i](l){\textbf{LLM proposal}\\Claim/frame and raw trace; not optimizer input};
+\node[b,right=of l](g){\textbf{Guard}\\Source, revision, roles, scope and conflicts};
+\node[b,below=of g](h){\textbf{Human Review}\\Approve, correct, reject or defer};
+\node[b,left=of h](o){\textbf{Constraints + optimizer}\\Hard rules, five costs, Pareto and ranking};
+\node[b,left=of o](v){\textbf{Output + selection}\\Quanta, concerns, interactions, profiles and export};
+\draw[a](i)--(l);\draw[a](l)--(g);\draw[a](g)--(h);\draw[a](h)--(o);\draw[a](o)--(v);
+\draw[a](v.north)--node[right,font=\scriptsize]{revision}(i.south);
+\end{tikzpicture}
+\caption{Causal path. LLM responses cannot bypass review.}
+\end{figure}
+
+\subsection{What the LLM receives and returns}
+DIRECT \status{@2} processes selected requirements and the catalogue in one
+extraction call. SENTENCE \status{@3} first proposes claims over addressed
+source units, then makes a separate frame-reading call for each claim:
+\begin{equation}
+ N_{\mathrm{call}}=1+c,\qquad 0\leq c\leq24.
+\end{equation}
+A selection contains at most eight requirements; SENTENCE permits at most
+24 units and 24 claims. Stage failures retain failure traces rather than
+substituting prepared output.
+
+The actual R10 QUALITY prompt asks for independently supported claims, allows
+an empty claim list, identifies direct responsibility and avoids assigning an
+NFR to a component mentioned only as failure context. It includes catalogue
+IDs/names and schema, treating requirements as data rather than instructions.
+Response time can suggest Performance efficiency, but a label still needs a
+source obligation. This describes the stored request, not a newly invented
+prompt attributed to a past run.
+
+The schema is sent in Ollama's format field and described in the prompt
+\cite{OllamaStructured}. Grammar-constrained decoding research distinguishes
+structural validity from NLP quality \cite{GCD}; using Ollama's schema facility
+does not reproduce that paper's implementation or accuracy.
+
+Frames retain subject, action, object, condition, modality, statement kind,
+effect and role IDs. QUALITY proposes ISO labels and responsible IDs;
+INTERACTION proposes caller/callee, mode and local-transaction information;
+SEPARATION proposes component pairs. Separating tasks avoids interpreting
+workflow order as an NFR or a hard constraint.
+
+\begin{table}[htbp]\centering\small
+\caption{Interaction evidence that requires interpretation}
+\begin{tabularx}{\textwidth}{YY}
+\toprule Source meaning & Candidate interpretation\\ \midrule
+Caller must wait for the receiver's result/completion & WAIT\_COMPLETION and SYNC\\
+Caller returns or acknowledges before receiver completion & RETURN\_BEFORE\_COMPLETION and ASYNC\\
+Only ``A then B'' is described & WORKFLOW\_ONLY; mode remains unresolved\\
+One local atomic transaction is explicitly required & LOCAL\_ATOMIC\_TRANSACTION and separate must-link\\
+Consistency or shared data is mentioned & Clarify coordination/ownership; no automatic local transaction\\
+\bottomrule\end{tabularx}\end{table}
+
+These are interpretations to review against the clause, not semantic proof
+from keywords. SENTENCE quotes are deterministically retrieved from source
+spans; claims and frames are still LLM drafts. The two calls are not
+independent judgements, and an exact quote does not establish entailment.
+
+\subsection{Guards and review}
+Guards check catalogue membership, spans, hashes, literal frame fields,
+scope mismatch, negation, duplication and stale evidence. They cover technical
+conditions, not all semantic errors: a draft without issues can still
+misread a condition or omit an obligation.
+
+APPROVE retains an eligible proposal. CORRECT stores the correction separately
+from raw output, with provenance and rationale for any interpretation beyond
+the source. REJECT and DEFER leave solver evidence unchanged. Reviewer-added
+obligations are attributed to review rather than credited to the model.
+Application requires at least
+\begin{equation}
+ \operatorname{apply}(p)\Longrightarrow
+ \operatorname{current}(p,I^{(t)})\land
+ \operatorname{eligible}(p)\land
+ \operatorname{reviewed}(p).
+\end{equation}
+This gate is not an entailment theorem. Relevant source, scope or catalogue
+changes invalidate affected evidence and require a new review revision.
+
+\section{Hard constraints and the feasible set}
+\subsection{Valid partitions}
+A candidate \(P=\{Q_1,\ldots,Q_K\}\) partitions \(V\):
+\begin{equation}
+ Q_k\ne\varnothing,\quad
+ Q_k\cap Q_h=\varnothing\ (k\ne h),\quad
+ \bigcup_{k=1}^{K}Q_k=V.
+\end{equation}
+Let \(g_P(v)\) identify its Quantum and define
+\begin{equation}
+ z_{ij}(P)=\ind{g_P(v_i)\ne g_P(v_j)},\qquad
+ s_{ij}(P)=1-z_{ij}(P).
+\end{equation}
+Every component occurs once. Relabelling groups does not create a new
+architecture.
+
+\subsection{Three implemented hard-rule types}
+Let \(E_{\mathrm{tx}}\) contain declared local transactions,
+\(D_{\mathrm{keep}}\) KEEP\_SHARED stores and \(H_{\mathrm{apart}}\)
+mandatory separation pairs:
+\begin{align}
+ z_{ij}(P)&=0 && \forall(i,j)\in E_{\mathrm{tx}},\\
+ g_P(u)&=g_P(v) && \forall d\in D_{\mathrm{keep}},\quad u,v\in V_d,\\
+ z_{ij}(P)&=1 && \forall(i,j)\in H_{\mathrm{apart}}.
+\end{align}
+The feasible set is
+\begin{equation}
+ \F(I)=\{P\in\PP(V): P\models h\ \text{for every }h\in\HH(I)\}.
+\end{equation}
+Ordinary SYNC is a soft cost, not automatically a local transaction. ASYNC
+does not automatically imply cannot-link. Characteristics are also soft:
+one Quantum may own several objectives, and one objective may span several
+Quanta. A one-to-one arrangement is an alternative to examine rather than a
+hard condition or automatic sign of optimal architecture.
+
+\subsection{Closure, infeasibility and repair}
+Co-location closure forms blocks: if \(a\) must share with \(b\), and \(b\)
+with \(c\), every solution puts all three together. A separation inside such a
+block proves inconsistency. A shortest co-location path plus the separation
+edge gives a readable witness. Changing weights cannot restore a solution
+when \(\F(I)=\varnothing\).
+
+A removed-rule set \(R_h\subseteq\HH\) restores feasibility when
+\begin{equation}
+ \exists P:\ P\models \HH\setminus R_h.
+\end{equation}
+It is inclusion-minimal when
+\begin{equation}
+ \forall R_h'\subsetneq R_h:\quad
+ \nexists P:\ P\models\HH\setminus R_h'.
+\end{equation}
+Protected rules require \(R_h\cap H_{\mathrm{protected}}=\varnothing\).
+With positive reviewer-declared change costs \(c_h\), repair suggestions use
+\begin{equation}
+ \left(\sum_{h\in R_h}c_h,\ |R_h|,\ \operatorname{signature}(R_h)\right).
+\end{equation}
+Inclusion-minimal is not minimum-cardinality. Change cost is a review
+preference, not measured business expenditure.
+
+For small instances, the algorithm collects violation sets across all
+partitions and removes supersets. For larger ones, bounded CP-SAT proposes
+some repairs without claiming complete MCS enumeration. What-if simulation
+uses a copy; original policy changes only through an explicit decision.
+Protected constraints are never silently relaxed.
+
+\section{Complete design costs and ranking formulas}
+\subsection{The five costs}
+Let \(E_S,E_A\) be known SYNC/ASYNC edges with impact \(w_{ij}\), and \(w_d\)
+store weights. Each axis counts a structural feature, not milliseconds,
+failure probability or financial cost.
+
+\paragraph{Cross-Quantum SYNC.}
+\begin{equation}\label{eq:sync}
+ f_S(P)=\sum_{(i,j)\in E_S}w_{ij}z_{ij}(P).
+\end{equation}
+Internal SYNC contributes zero. Edge weights distinguish declared impacts
+without assuming equal measured latency.
+
+\paragraph{Data splitting.}
+Let \(k_d(P)=|\{g_P(v):v\in V_d\}|\):
+\begin{equation}\label{eq:data}
+ f_D(P)=\sum_{d\in D}w_d\bigl(k_d(P)-1\bigr).
+\end{equation}
+A store spanning three groups contributes \(2w_d\). Valid KEEP\_SHARED stores
+have \(k_d=1\). SPLITTABLE cost represents a design burden; it does not
+implement replication or schema migration.
+
+\paragraph{Internal ASYNC.}
+\begin{equation}\label{eq:async}
+ f_A(P)=\sum_{(i,j)\in E_A}w_{ij}\bigl(1-z_{ij}(P)\bigr).
+\end{equation}
+This encourages examining potential asynchronous boundaries. It does not
+establish that internal ASYNC is wrong or separation always beneficial.
+
+\paragraph{Objective spread.}
+For \(V_a=\{v:a\in A(v)\}\) and
+\(k_a(P)=|\{g_P(v):v\in V_a\}|\),
+\begin{equation}\label{eq:spread}
+ f_{\mathrm{spread}}(P)=\sum_{a:V_a\ne\varnothing}\bigl(k_a(P)-1\bigr).
+\end{equation}
+Keys include the source NFR root and ISO label, preventing unrelated
+same-label objectives from being collapsed.
+
+\paragraph{Mixing objectives within a Quantum.}
+Let \(L_k(P)=\bigcup_{v\in Q_k}A(v)\):
+\begin{equation}\label{eq:mix}
+ f_{\mathrm{mix}}(P)=\sum_{k=1}^{K}\max(0,|L_k(P)|-1).
+\end{equation}
+An unlabelled or single-label group contributes zero; three objectives
+contribute two. This counts co-owned objectives, not measured functional
+cohesion.
+
+\subsection{Weighted score and a worked calculation}
+The vector and score are
+\begin{align}
+ \symbf f(P)&=(f_S,f_D,f_A,f_{\mathrm{spread}},f_{\mathrm{mix}}),\\
+ J(P;\symbf\lambda)&=\symbf\lambda^\top\symbf f(P),
+ \qquad \symbf\lambda\geq0.
+\end{align}
+Default weights \((3,6,1,2,2)\) give
+\begin{equation}\label{eq:default}
+ J(P)=3f_S+6f_D+f_A+2f_{\mathrm{spread}}+2f_{\mathrm{mix}}.
+\end{equation}
+The current preferences share one characteristic weight between spread and
+mix. These coefficients are Studio policy, not values certified by ISO,
+ATAM or the solver. The UI exposes preferences; cost drivers identify each
+contributing edge, store or objective.
+
+Weighted contributions and comparison differences are
+\begin{equation}
+ d_j(P)=\lambda_jf_j(P),\quad
+ \Delta f_j=f_j(P_B)-f_j(P_A),\quad
+ \Delta J=J(P_B)-J(P_A).
+\end{equation}
+Bars display weighted contributions; difference cells display raw-axis
+changes. For the original Ticket fixture, P031 has vector
+\((0,0,1,1,1)\):
+\begin{equation}
+ J(P031)=3(0)+6(0)+1(1)+2(1)+2(1)=5.
+\end{equation}
+P011 has \((0,1,0,0,0)\) and score 6. P031 keeps CREATE--ROUTE ASYNC together
+and pays spread/mix. P011 splits Ticket DB but reduces those other costs.
+The difference between scores 5 and 6 is a structural trade-off, not one
+unit of measured response time.
+
+\subsection{Pareto dominance and ranking}
+For minimization, \(P_1\prec P_2\) means
+\begin{equation}
+ \forall j:\ f_j(P_1)\leq f_j(P_2),
+ \qquad \exists j:\ f_j(P_1)<f_j(P_2).
+\end{equation}
+The non-dominated subset of \(X\) is
+\begin{equation}
+ \operatorname{ND}(X)=\{P\in X:\nexists P'\in X,\ P'\prec P\}.
+\end{equation}
+For exhaustive search \(X=\F(I)\); for larger cases it is only the found
+pool, labelled FOUND\_POOL rather than global Pareto.
+
+The design ranking keys are compared lexicographically:
+\begin{align}
+ K_W(P)&=(J(P),K,\operatorname{ID}(P)),\\
+ K_S(P)&=(f_S(P),f_A(P),J(P),K,\operatorname{ID}(P)),\\
+ K_C(P)&=(f_{\mathrm{spread}}(P),f_{\mathrm{mix}}(P),J(P),K,\operatorname{ID}(P)).
+\end{align}
+They implement WEIGHTED, SYNC\_FIRST and CHARACTERISTIC\_FIRST. IDs provide
+deterministic ties; a CP-SAT objective proof does not prove a globally
+minimal ID. The UI selects up to three distinct partitions. If too few
+Pareto alternatives exist, it can add feasible dominated alternatives while
+identifying their dominators. It must not fabricate three Pareto solutions.
+The user's valid selected diagram is preserved independently of the
+recommendation.
+
+\subsection{UNKNOWN interactions and score intervals}
+For unknown edge \(e=(i,j)\), a reviewer may declare possible modes
+\(\mathcal M_e\subseteq\{\mathrm S,\mathrm A\}\) by condition. Both are
+considered without current evidence. Mode contribution is
+\begin{equation}
+ c_e(P,m)=
+ \begin{cases}
+ w_e\lambda_S z_{ij}(P), & m=\mathrm S,\\
+ w_e\lambda_A(1-z_{ij}(P)), & m=\mathrm A.
+ \end{cases}
+\end{equation}
+Let \(J_0\) contain known-mode, data and characteristic costs. For independent
+mode choices, exact endpoints for a fixed partition are
+\begin{align}
+ L(P)&=J_0(P)+\sum_{e\in E_U}\min_{m\in\mathcal M_e}c_e(P,m),\\
+ U(P)&=J_0(P)+\sum_{e\in E_U}\max_{m\in\mathcal M_e}c_e(P,m).
+\end{align}
+The conservative ranking key is
+\begin{equation}
+ K_U(P)=(U(P),L(P),K,\operatorname{ID}(P)).
+\end{equation}
+The exhaustive backend evaluates it over all feasible partitions, not only
+the known-mode Pareto front. Condition counts are not probabilities, and
+\([L,U]\) is not a statistical confidence interval.
+
+If Ticket CREATE--ROUTE becomes UNKNOWN, P031 has \(J_0=4\) and an internal
+edge contributing 0 for SYNC or 1 for ASYNC, hence \([4,5]\). P011 has
+\(J_0=6\) and a crossing edge contributing 3 or 0, hence \([6,9]\).
+Upper-bound preference selects P031 between these two.
+
+\section{Search and CP-SAT encoding}
+\subsection{Exhaustive small-instance search}
+Bell numbers count partitions:
+\begin{equation}
+ B_0=1,\qquad B_{n+1}=\sum_{k=0}^{n}\binom{n}{k}B_k.
+\end{equation}
+Thus \(B_6=203\), \(B_8=4\,140\), \(B_9=21\,147\). Studio enumerates through
+eight components, checks the same hard rules and computes costs, Pareto and
+ranking. Exhausting 203 partitions establishes completeness for that declared
+six-component model, not for all architectural decisions outside it.
+
+\subsection{Partition variables}
+After must-link closure, let \(b\) blocks remain. Restricted-growth labels
+remove equivalent group renamings:
+\begin{equation}
+ g_0=0,\quad 0\leq g_i\leq i,\quad
+ g_i\leq1+\max_{j<i}g_j.
+\end{equation}
+Membership \(x_{ik}\in\{0,1\}\) is equivalent to \(g_i=k\), with
+\(\sum_kx_{ik}=1\), encoded by two-way reification. For block set \(T\),
+\begin{equation}
+ p_{T,k}=\max_{i\in T}x_{ik},\qquad
+ u_k=p_{\{0,\ldots,b-1\},k},\qquad K=\sum_k u_k.
+\end{equation}
+Consequently \(k_d=\sum_kp_{T_d,k}\), \(k_a=\sum_kp_{T_a,k}\), while
+edge equality is \(s_{ij}\Leftrightarrow g_i=g_j\).
+
+Let \(y_{ak}=p_{T_a,k}\) and \(q_k=1\) exactly when a group contains a labelled
+component. Then
+\begin{equation}
+ f_{\mathrm{mix}}=\sum_{a,k}y_{ak}-\sum_kq_k.
+\end{equation}
+Unlabelled groups contribute \(0-0\); groups with \(t>0\) labels contribute
+\(t-1\). Subtracting all group counts instead would be incorrect when some
+groups are unlabelled.
+
+\subsection{Objectives, proofs and time limits}
+For integer terms \(h_j\in[0,U_j]\), a mixed-radix lexicographic objective is
+\begin{equation}
+ \Phi=h_1\prod_{j=2}^{m}(U_j+1)+h_2\prod_{j=3}^{m}(U_j+1)+\cdots+h_m.
+\end{equation}
+The implementation checks safe bounds/overflow and recomputes candidate
+costs in Python. Target mode uses sequential solves to avoid unsafe scaling.
+
+Reported runs use feasible seeds, configured deadlines, one worker and seed
+611. Auxiliary objectives diversify the found pool. OPTIMAL proves the
+specific objective; FEASIBLE has a solution without proof; UNKNOWN does not
+resolve the search. Timeout is not INFEASIBLE \cite{ORToolsStatus}. Valid
+seeds/candidates survive timeouts, and global feasible/Pareto counts remain
+null for incomplete searches.
+
+\section{Conditional Quality Profiles and targets}
+\subsection{Six-part scenarios}
+Scenarios retain source of stimulus, stimulus, environment, artifact,
+response and response measure \cite{Tactics}, plus source hash, characteristic,
+responsible scope, path, units, completion boundary and timing assumptions.
+A specified target is distinct from a runtime observation.
+
+The current adapters cover RESPONSE\_LATENCY and RECOVERY\_TIME. Unknown
+values stay empty; other metrics remain UNSUPPORTED. The repository-designed
+models below require justified upper bounds that already include relevant
+waiting. A sum of individual p95 values is not the end-to-end p95.
+
+\subsection{Response and recovery bounds}
+For path \(v_0,\ldots,v_\ell\), processing bounds \(b_i\), cross-Quantum
+SYNC round trip \(\rho\), ASYNC delivery \(\delta\) and enqueue
+\(\epsilon\), BUSINESS\_COMPLETION uses
+\begin{equation}
+ B_{\mathrm{lat}}(P)=\sum_{i=0}^{\ell}b_i+
+ \sum_{(i,i+1)\in E_S^{\mathrm{path}}}\rho\,z_{i,i+1}(P)+
+ \sum_{(i,i+1)\in E_A^{\mathrm{path}}}\delta.
+\end{equation}
+The declared sequential adapter includes ASYNC delivery even within one
+Quantum. It does not model queueing distributions or parallel fan-out.
+
+If the first ASYNC edge follows \(v_j\), CALLER\_RESPONSE stops at enqueue:
+\begin{equation}
+ B_{\mathrm{caller}}(P)=\sum_{i=0}^{j}b_i+
+ \sum_{\substack{(i,i+1)\in E_S^{\mathrm{path}}\\i<j}}\rho\,z_{i,i+1}(P)
+ +\epsilon.
+\end{equation}
+With no ASYNC, both boundaries use the same sequential sum. An early ACK
+must not be confused with completion of the business process.
+
+For anchor \(a\), detection bound \(d\) and sequential recovery bounds
+\(b_v^{\mathrm{rec}}\),
+\begin{equation}
+ B_{\mathrm{rec}}(P)=d+\sum_{v\in V}b_v^{\mathrm{rec}}
+ \ind{g_P(v)=g_P(a)}.
+\end{equation}
+This assumes recovery of the entire anchor Quantum in sequence, not measured
+failover. Recovery optimization requires bounds for every component so all
+partitions have comparable data completeness.
+
+\subsection{Positive target excess and selection}
+For selected maximum-limit targets \(T_s>0\), excess in basis points is
+\begin{equation}\label{eq:excess}
+ r_s(P)=\left\lceil10\,000\,\max\!\left(0,\frac{B_s(P)}{T_s}-1\right)\right\rceil.
+\end{equation}
+One unit is 0.01 percentage points of relative excess. Values below target
+receive zero rather than additional reward. QUALITY\_TARGETS uses
+\begin{equation}\label{eq:targetkey}
+ K_T(P)=\left(\max_s r_s(P),\sum_s r_s(P),J(P),K,\operatorname{ID}(P)\right).
+\end{equation}
+It minimizes the largest target violation, then total violation, then design
+cost. It is soft preference and cannot admit a partition violating hard rules.
+The Pareto vector in this mode is
+\begin{equation}
+ \symbf f_T(P)=\bigl(r_1(P),\ldots,r_m(P),\symbf f(P)\bigr).
+\end{equation}
+Clipping and rounding affect its front; no raw-timing Pareto or full ASF
+theorem is claimed.
+
+Integer timing uses a 0.001-ms grid:
+\(\widetilde B=1000B_{\mathrm{ms}}\),
+\(\widetilde T=1000T_{\mathrm{ms}}\), represented exactly as integers.
+Ceiling division is
+\begin{equation}
+ r_s=\left\lfloor
+ \frac{10\,000\max(0,\widetilde B_s-\widetilde T_s)+\widetilde T_s-1}
+ {\widetilde T_s}
+ \right\rfloor.
+\end{equation}
+Non-finite values, precision loss, off-grid bounds, overflow or missing
+evidence make the mode unavailable rather than silently rounding inputs.
+Domains and penalty sums are checked against the safe \(2^{60}\) limit.
+Profile accumulation uses exact fractions of stored decimals, avoiding a
+binary-floating-point false excess for \(0.1+0.2\) against \(0.3\).
+
+CP-SAT solves largest excess, total excess, then design/group count in
+sequence. A layer is fixed only after OPTIMAL; all three proofs are needed
+for the primary objective. This still does not enumerate the global Pareto
+front. Target mode is not combined with UNKNOWN minimax, and uncertain modes
+on a selected target path require review first.
+
+
+\section{Available results from the Quantum module}
+\subsection{Evidence sets and interpretation}
+The following results combine prepared inputs/oracles, actual local model
+responses and deterministic transformations. They do not form an expert-labelled
+dataset. Application snapshot \code{0937b31} passed regression/compilation;
+later report-only commits did not change that application code. Scale and
+target runs retain their own hashes and environments.
+
+{\small\begin{longtable}{L{3.1cm}L{3.8cm}L{8.2cm}}
+\caption{Available evidence groups}\\
+\toprule Group & Size & Supported interpretation\\ \midrule\endfirsthead
+\toprule Group & Size & Supported interpretation\\ \midrule\endhead
+Regression & 370 tests & Checked software behaviour\\
+OC oracles & 12 prepared cases & Solver agreement with fixture answers\\
+DIRECT @1/@2 & 9 runs, 19 proposals & Development-data error analysis\\
+SENTENCE @3 & 4 runs, 16 drafts, 20 calls & Raw claim/frame and review traces; no independent reference\\
+Targets C3 & 6 inputs at 6/12/50 components & Per-run solutions, proof and timing\\
+Scale D2 & 8 inputs, 2 families & Synthetic search under deadlines\\
+\bottomrule\end{longtable}}
+
+\subsection{Ticket Support input and baseline output}
+The six components are LOGIN, PROFILE, CREATE, ROUTE, COMPLETE and REPORT.
+Manual business concerns group LOGIN/PROFILE/CREATE under customer experience,
+ROUTE/COMPLETE under ticket-flow consistency and REPORT under reporting-load
+isolation. These are English glosses of the stored labels. CREATE--ROUTE is
+ASYNC with weight 1; ROUTE--COMPLETE is SYNC with weight 2. Customer DB is
+KEEP\_SHARED for LOGIN/PROFILE, Ticket DB is SPLITTABLE across
+CREATE/ROUTE/COMPLETE, and Reporting DB serves REPORT. LOGIN and ROUTE must
+be in different Quanta.
+
+{\small\begin{longtable}{L{1.65cm}L{10.4cm}L{3.0cm}}
+\caption{Ticket requirements: English glosses of the unchanged fixture}\\
+\toprule ID/type & Requirement meaning & Declared scope\\ \midrule\endfirsthead
+\toprule ID/type & Requirement meaning & Declared scope\\ \midrule\endhead
+REQ-01 / FR & Customers log in, manage profiles and submit tickets through self-service & LOGIN, PROFILE, CREATE\\
+REQ-02 / unspecified & Routing and completion use consistent state for the same ticket & ROUTE, COMPLETE\\
+REQ-03 / unspecified & Managers view operational reports with reporting load isolated from ticket processing & REPORT\\
+NFR-01 & At high load, the flow through Ticket Creation and Ticket Router has response time p95 at most 200 ms & CREATE, ROUTE\\
+NFR-02 & Operations Reporting recovers within 10 minutes after its process stops & REPORT\\
+NFR-03 & Personal profile data is encrypted in transit & PROFILE\\
+\bottomrule\end{longtable}}
+Types and scopes are fixture inputs, not independently verified model
+classifications. Initially the NFRs have no applied ISO allocations.
+There are 203 partitions, 37 feasible solutions and two globally
+non-dominated partitions under the five axes. P031 scores 5 with groups
+\code{LOGIN/PROFILE}, \code{CREATE/ROUTE/COMPLETE}, and \code{REPORT}.
+P011 moves CREATE to the customer group and scores 6. P029 is an additional
+comparison candidate with score 7 outside Pareto; its domination is disclosed.
+
+\subsection{An actual LLM run and a trial UI correction}
+On 29 November, the UI at port 8501 submitted NFR-01. The English gloss is:
+\begin{quote}
+At high load, the flow through Ticket Creation and Ticket Router must have
+response time p95 of at most 200 ms.
+\end{quote}
+The actual request retained the original Vietnamese source.
+Run \code{studio-extraction-27a21d47af5946dabab49d96d2cf7ae3} used
+qwen3:4b, Ollama 0.40.18, model digest
+\code{359d7dd4bcdab3d86b87d73ac27966f4dbb9f5efdfcc75d34a8764a09474fae7}.
+Two calls generated 125 output tokens (61 claims, 64 frame), with about
+12.43 seconds in the manifest. One run is not a throughput benchmark or SLO.
+
+The claim allocated Performance efficiency to CREATE and ROUTE. Its frame,
+however, retained only CREATE as subject and used English fields such as
+``must have response time'', ``high load'' and ``must'' rather than literal
+Vietnamese source spans. Scope and roles also differed. The guard therefore
+kept REVIEW\_REQUIRED. Translation alone does not prove misunderstanding,
+but the protocol's conditions for application were unmet.
+
+A technical UI check corrected the frame using the original source
+subject, action, condition and modality, with subject IDs CREATE/ROUTE.
+Actor AGENT\_DEMO\_SMOKE and PREPARED\_FIXTURE provenance distinguish this
+trial from expert annotation or a participant's decision.
+\begin{table}[htbp]\centering\small
+\caption{Effect of the trial correction under WEIGHTED ranking}
+\begin{tabularx}{\textwidth}{Yccc}
+\toprule State & P031 & P011 & P029\\ \midrule
+Before review & 5 & 6 & 7\\
+After trial correction & 7 & 12 & 9\\
+Feasible solutions & \multicolumn{3}{c}{37 in both states}\\
+\bottomrule\end{tabularx}\end{table}
+For P031, Performance efficiency/NFR-01 remains within Q2 and mix rises
+from 1 to 2:
+\begin{equation}
+ J_{\mathrm{after}}(P031)=0+0+1+2(1)+2(2)=7.
+\end{equation}
+For P011, CREATE in Q1 and ROUTE in Q2 share the objective, adding spread
+and mix:
+\begin{equation}
+ J_{\mathrm{after}}(P011)=0+6+0+2(1)+2(2)=12.
+\end{equation}
+P031 remains first because its increase is smaller. An unchanged leader
+therefore has a numerical explanation and does not imply disconnected
+evidence. Selecting B still displays P011 and the NFR-01 scope across Q1/Q2.
+
+\begin{table}[htbp]\centering\small
+\caption{A concrete post-correction output: B/P011}
+\begin{tabularx}{\textwidth}{L{3.4cm}Y}
+\toprule Field & Value\\ \midrule
+Assignment & Q1 LOGIN/PROFILE/CREATE; Q2 ROUTE/COMPLETE; Q3 REPORT\\
+Vector/score & \((0,1,0,1,2)\), \(J=12\); declared hard rules satisfied\\
+ISO/source & Performance efficiency/NFR-01 in Q1 through CREATE and Q2 through ROUTE\\
+Interactions & CREATE--ROUTE ASYNC crosses Q1/Q2; ROUTE--COMPLETE SYNC is internal\\
+Data & Ticket DB spans Q1/Q2 under SPLITTABLE; replication remains unimplemented\\
+Quality/selection & NOT\_MEASURED; trial selection P011, recommendation P031\\
+\bottomrule\end{tabularx}\end{table}
+Raw output and the pending checkpoint were preserved separately from the
+correction. Canonical request/content hashes, module hashes and validation
+digests matched; these checks do not authenticate the actor. A separate
+agent-prepared REQ-04, concerning periodic managerial reporting, was added
+from the canvas as FR with REPORT scope. With no ISO allocation it changed
+neither partition nor score. It was not LLM-generated. The UI was restored
+to the pending-review checkpoint afterwards.
+
+\subsection{Remaining LLM errors and evaluation status}
+The DIRECT inventory contains nine actual runs and 19 proposals, with 16
+matching quotes and 15 historically flagged rows. These counts are not
+semantic scores. SENTENCE contains four runs, 16 drafts and 20 calls; ten drafts have
+issues. Six without a flagged issue can still misstate conditions or invent
+obligations. Replacing free-form quotes with source lookup does not eliminate
+these errors. The two quote mechanisms are not pooled into one quote rate.
+Without independent references, precision, recall and F1 remain null.
+
+The combined inventory is development evidence used for prompt work, not a
+held-out evaluation. Source-only packages retain 40 blank annotation rows.
+The no-reference preflight contacts no provider and reports no semantic
+metric. Two R10 development calls explain the registry increase from 64 to
+66 requests; the held-out sources remain unexposed by that run.
+
+\subsection{A target revision from 900 to 9,000 ms}
+Prepared case C3 changes CREATE--ROUTE to SYNC; it is not the ASYNC baseline.
+Processing bounds are CREATE 250 ms and ROUTE 350 ms, with crossing RTT
+400 ms. Detection is \(5\,000\) ms; recovery bounds include CREATE
+\(250\,000\) ms and ROUTE/COMPLETE \(200\,000\) ms each. The recovery target
+is \(600\,000\) ms. These are declared fixture bounds, not runtime samples.
+
+Scenarios use \code{allocate=False}, so target changes do not also change
+ISO allocations or the five-axis vectors:
+\begin{align}
+ \symbf f(P031)&=(0,0,0,1,1), & J(P031)&=2+2=4,\\
+ \symbf f(P035)&=(2,1,0,2,1), & J(P035)&=3(2)+6(1)+2(2)+2(1)=18,\\
+ \symbf f(P011)&=(1,1,0,0,0), & J(P011)&=3(1)+6(1)=9.
+\end{align}
+P035 separates COMPLETE, cutting a weight-2 SYNC edge and splitting Ticket DB,
+while increasing spread. Target mode can accept this higher design cost to
+reduce a higher-priority excess.
+
+\begin{table}[htbp]\centering\small
+\caption{C3 at latency target 900 ms and recovery target \(600\,000\) ms}
+\begin{tabularx}{\textwidth}{Yrrrrr}
+\toprule Partition & \(J\) & Lat. ms & Rec. ms & \(r_{\rm lat}\) & \(r_{\rm rec}\)\\ \midrule
+P031: CREATE/ROUTE/COMPLETE together & 4 & 600 & 655\,000 & 0 & 917\\
+P035: CREATE/ROUTE together, COMPLETE separate & 18 & 600 & 455\,000 & 0 & 0\\
+P011: CREATE separate from ROUTE/COMPLETE & 9 & 1\,000 & 405\,000 & 1\,112 & 0\\
+\bottomrule\end{tabularx}\end{table}
+For P011:
+\begin{align}
+ B_{\mathrm{lat}}&=250+350+400=1\,000\ \mathrm{ms},\\
+ r_{\mathrm{lat}}&=\left\lceil10\,000(1\,000/900-1)\right\rceil=1\,112.
+\end{align}
+For P031:
+\begin{align}
+ B_{\mathrm{rec}}&=5\,000+250\,000+200\,000+200\,000=655\,000\ \mathrm{ms},\\
+ r_{\mathrm{rec}}&=\left\lceil10\,000(655\,000/600\,000-1)\right\rceil=917.
+\end{align}
+The UI's rounded penalties correspond to 11.12\% and 9.17\%, not observed
+runtime violations. P035 wins with zero penalties despite \(J=18\).
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\textwidth,height=5.7cm,ybar,bar width=14pt,
+ymin=0,ymax=1250,ytick={0,250,500,750,1000,1250},
+symbolic x coords={P031,P035,P011},xtick=data,
+ylabel={Penalty (basis points)},xlabel={C3 partition at latency target 900 ms},
+legend style={at={(0.5,1.03)},anchor=south,legend columns=2,draw=none},
+nodes near coords,nodes near coords style={font=\scriptsize},
+axis line style={black!40},tick label style={font=\small},label style={font=\small},
+ymajorgrids=true,grid style={black!10}]
+\addplot[fill=accent!85,draw=accent] coordinates {(P031,0)(P035,0)(P011,1112)};
+\addplot[fill=ink!65,draw=ink] coordinates {(P031,917)(P035,0)(P011,0)};
+\legend{Latency,Recovery}
+\end{axis}\end{tikzpicture}
+\caption{Conditional fixture penalties explain why a higher design score can
+be preferred. They are not runtime measurements.}
+\end{figure}
+
+Changing QLAT to \(9\,000\) ms first makes the old scenario stale. After the
+trial review correction, P011 has zero penalties and beats P035 on design
+cost, 9 versus 18. Both inputs retain the same 37 feasible solutions,
+five-axis vectors and hard rules.
+
+\begin{table}[htbp]\centering\small
+\caption{Final stored target run; CP-SAT deadline two seconds per input}
+\begin{tabularx}{\textwidth}{L{1.3cm}L{1.6cm}L{1.1cm}L{2.6cm}L{1.4cm}Y}
+\toprule Comp. & Target ms & Best \(J\) & Solutions found & Seconds & Primary proof\\ \midrule
+6 & 900 & 18 & All 37 & 0.005 & OPTIMAL; P035\\
+6 & 9\,000 & 9 & All 37 & 0.002 & OPTIMAL; P011\\
+12 & 900 & 18 & 13 & 0.236 & OPTIMAL; pool Pareto only\\
+12 & 9\,000 & 9 & 11 & 0.229 & OPTIMAL; pool Pareto only\\
+50 & 900 & 18 & 8 & 2.003 & OPTIMAL; pool Pareto only\\
+50 & 9\,000 & 9 & 8 & 2.010 & OPTIMAL; pool Pareto only\\
+\bottomrule\end{tabularx}\end{table}
+The run is \code{quality-goals-e96180927ca34f69bdede37c4257dfc0}.
+An earlier 50-component attempt was FEASIBLE with primary UNKNOWN; later
+attempts proved all three layers. Unproved runs remain preserved. Timings
+include overhead and depend on host load; one run gives neither a runtime
+distribution nor an SLA.
+
+\subsection{Inconsistency and prepared oracles}
+OC-10 requires ROUTE and COMPLETE both together under a local transaction and
+apart under keep-apart, leaving no feasible partition among 203.
+\begin{table}[htbp]\centering\small
+\caption{OC-10 repairs are separate policy decisions}
+\begin{tabularx}{\textwidth}{Yrrr}
+\toprule Hypothesis & Feasible & Leader & Score\\ \midrule
+Keep both rules & 0 & -- & --\\
+Remove keep-apart only & 10 & P031 & 5\\
+Disable local transaction, retain SYNC/separation & 27 & P008 & 16\\
+\bottomrule\end{tabularx}\end{table}
+When both rules are protected, INFEASIBLE is retained. Twelve replay cases
+match their prepared oracles; this is solver agreement, not 12/12 LLM
+extraction accuracy.
+
+\subsection{Scale and regression}
+Historical D2 uses chain and pressure fixtures, one worker, seed 611 and a
+six-second limit, OR-Tools 9.15.6755 and Python 3.13.13 on Windows.
+\begin{table}[htbp]\centering\small
+\caption{Synthetic D2 benchmark; counts refer only to found solutions}
+\begin{tabular}{lrrrrl}
+\toprule Family & Comp. & Seconds & Found & Best \(J\) & Primary status\\ \midrule
+chain & 9 & 0.161 & 6 & 0 & OPTIMAL\\
+chain & 12 & 0.227 & 6 & 0 & OPTIMAL\\
+chain & 20 & 0.597 & 6 & 0 & OPTIMAL\\
+chain & 50 & 5.956 & 6 & 0 & OPTIMAL\\
+pressure & 9 & 0.378 & 10 & 22 & OPTIMAL\\
+pressure & 12 & 1.814 & 10 & 24 & OPTIMAL\\
+pressure & 20 & 6.002 & 12 & 37 & FEASIBLE\\
+pressure & 50 & 6.014 & 8 & 84 & FEASIBLE\\
+\bottomrule\end{tabular}\end{table}
+Stored run \code{scale-a1a437974cf24fc9975b825cc51a9367} contains 64
+candidates across these inputs. Their vectors, eight best-found scores and
+declared hard rules were rechecked in Python. The two larger pressure cases
+lack optimality proofs. D2 predates C3 and does not benchmark every target
+mode under one executable.
+
+The 370-test regression covers partition costs, constraints, oracles,
+protected repair, stale evidence, review, checkpoints, UNKNOWN, CP-SAT
+equivalence and targets. C3 added 27 tests; integer target calculations were
+checked against Python over all feasible partitions of the small case.
+Compilation and JavaScript syntax also passed. Snapshot CI
+\href{https://github.com/Achitechture-suggestive-system/quantumn-sync-char/actions/runs/46280613194}{46280613194}
+records that application state. These are software tests, not 370 LLM samples.
+
+\subsection{LLM and mathematical-optimizer pilot (added 30 November 2026)}
+A separate pilot measured partitions generated by qwen3:4b on the
+\code{quantum-v1} prepared-fixture corpus. It does not replace the clinic gold
+handoff experiment in the next section. Six development cases and three test
+cases ran, for 48 generation prompts and three warm-ups (51 API requests in
+the manifests). N06 and N50 were selected before inference; F2-N08 was added
+after the first two outcomes had been seen. The three cases are therefore
+descriptive, not a blind holdout. Coverage is 3/24 test cases; validation,
+the remaining 21 tests, diagnostics and independent semantic labels are
+unavailable.
+
+\begin{table}[htbp]\centering\small
+\caption{LLM and oracle results for supplemental F2-N08 (8 components)}
+\begin{tabular}{lrrrrl}
+\toprule Method & Calls & Feasible & Unique & Best $J$ & Vector / gap \\\midrule
+L1 & 1 & 1/1 & 1 & 14 & $(0,0,0,4,3)$/3 \\
+L5 & 5 & 5/5 & 2 & 14 & $(0,0,0,4,3)$/3 \\
+Exact / CP-SAT 1/5/15 s & 0 & -- & -- & 11 & $(0,0,3,2,2)$/0 \\
+\bottomrule\end{tabular}\end{table}
+
+The exact oracle enumerated 4,140 partitions, of which 151 were feasible;
+CP-SAT returned OPTIMAL at the recorded time limits. L1 and L5 reached the
+same one of three exact Pareto vectors but missed the optimum. Five L5
+outputs contained only two unique partitions (60\% duplicates); evidence-ID
+existence does not establish rationale support. Partitions and rationales
+are \texttt{LLM\_PROPOSAL}; requirements/graph are \texttt{PREPARED\_FIXTURE};
+feasibility, vectors and objective are \texttt{DETERMINISTIC\_TRANSFORMATION};
+weights, recipe and stop cap are \texttt{ARCHITECTURAL\_POLICY}. There is no
+\texttt{HUMAN\_DECISION} or independent semantic reference. LLM-Modulo is
+cited only as a generator--verifier design analogy, not as evidence that this
+application has a semantic verifier \cite{LLMModulo}. No performance profile
+or multi-dataset statistical test was computed; those methods are cited as
+future options only \cite{DolanMoreProfiles,Demsar2006}.
+
+The first test run reached the 82$^\circ$C stop cap and canceled L5-N50
+before its prompt. The separate N08 run after cooldown completed at a maximum
+observed 74$^\circ$C. These results apply only to the fixtures and declared
+policy; they do not establish semantic accuracy, generalization or a benefit
+from human review. Run details, prompt counts, thermal sampling and N06/N50
+results appear in the standalone benchmark report
+\cite{QuantumBenchmarkResults}.
+
+\section{Component results and the illustrative handoff experiment}
+\subsection{Directly inspected upstream evidence}
+DACN snapshot \code{06c7a24836fb2d2fbb7872d019aa5038ae761e31} was inspected
+on 30 November 2026. Upstream CI
+\href{https://github.com/XuanSang2005/DACN_new/actions/runs/46265375094}{46265375094}
+reports 29 test files, 755 tests passed and 5 skipped, with successful
+typecheck/build. Skipped tests are not counted as executed; the report does
+not claim the whole suite was rerun locally.
+
+The README reports biking2 evaluation over three previous and three current
+runs. The BA answered no questions, so the models partly rely on assumptions.
+Two LLM judges graded final models using requirements/reference architecture.
+The figures below are author-reported, without raw run/judge artifacts in
+the new checkout for independent recomputation.
+\begin{table}[htbp]\centering\small
+\caption{Author-reported biking2 results; raw outputs not re-evaluated here}
+\begin{tabularx}{\textwidth}{Ycc}
+\toprule Indicator & Previous & Current\\ \midrule
+Mean score of two LLM judges, 0--10 & 5.4 & 7.8\\
+Responsibilities citing unsupported sources, three runs & 8 / 8 / 12 & 0 / 0 / 0\\
+Unsupported statements not marked unknown & 11--15 & 2--5\\
+Recommended options inventing numbers/scope & 2 / 2 / 5 & 1 / 0 / 0\\
+Across-run FR grouping Jaccard & 0.67 & 1.00\\
+Dependencies without a source ID & 0--17\% & 0\%\\
+\bottomrule\end{tabularx}\end{table}
+LLM-judge scores are not independent human labels. Source-ID absence is not
+semantic error rate, and stability is not accuracy. These numbers are not
+pooled with Quantum's qwen3:4b runs or used as accuracy for the combined chain.
+
+The upstream CLAUDE file also says its 29 November UI/PostgreSQL changes
+were checked through cache, without a fresh LLM run through that updated UI.
+Older live runs remain evidence for their versions, not proof of the newer
+path. The clinic section adds no inference to select a favorable fixture
+result; the separate Quantum pilot in Section 12.8 documents live Ollama runs
+and discloses that N08 was added after the first two outcomes.
+
+\subsection{Clinic input and initial components}
+This clinic fixture is distinct from the EQCR PetClinic baseline. Gold files
+for steps 2--6 explicitly identify themselves as handwritten expectations.
+The supplied answer is illustrative, not a real clinic's policy.
+\begin{table}[htbp]\centering\small
+\caption{Clinic source obligations, expressed as English glosses}
+\begin{tabularx}{\textwidth}{L{0.7cm}L{1.8cm}Y}
+\toprule ID & Type & Obligation\\ \midrule
+R1 & FR & At most one confirmation when two people book the same slot\\
+R2 & FR & Cancellation records reason, actor and time, and frees the slot\\
+R3 & NFR & Server p95 at most two seconds, 50 users for 30 minutes\\
+R4 & NFR & Patients see their own records; staff see their clinic's data\\
+R5 & Constraint & App/database remain local; appointment data is not sent outside\\
+\bottomrule\end{tabularx}\end{table}
+Four operations are assigned once across C1 Appointment Management and C3
+Data Lookup; C2 Access Control represents a shared rule. REL1
+C3\(\to\)C2 cites R4 and REL2 C1\(\to\)C2 cites R2, both inferred.
+REL3 C3\(\to\)C1 is unknown and lacks a source ID. It is retained unresolved
+in the sidecar, not admitted as an accepted optimizer interaction.
+
+CH2 scopes R3 to C1/C3; CH3 scopes its R2/R4 concern to C1/C3.
+Prepared experiment policy allocates Performance efficiency/R3 and
+Security/R4 to C1/C3. C2 receives neither by name alone. CH1 data integrity
+and CH4 deployment remain outside ISO allocation, and the partition solver
+does not verify R5.
+
+\subsection{Three explicit inputs evaluated by the real solver}
+The harness \code{docs/integrated-report/reproduce_clinic_bridge.py} checks
+the upstream SHA, reads seven source files and writes hashes, inputs,
+results and a manifest. It makes zero new LLM calls and records zero human
+decisions. Added modes, weights, ISO scopes and review assumptions are
+PREPARED\_FIXTURE:
+\begin{enumerate}
+\item Preview keeps REL1/REL2 UNKNOWN, with weights 1 and 2, no stores and
+no hard rules.
+\item Before assumes REL1 SYNC, REL2 ASYNC, plus prepared
+PF-ISOLATION-01 requiring C1 and C3 in different Quanta.
+\item After changes only REL2 from ASYNC to SYNC, retaining weight 2
+and the same isolation rule.
+\end{enumerate}
+The isolation rule is not entailed by R3 or R5; allocations are trial inputs,
+not a participant's annotations. Three components give \(B_3=5\) partitions.
+All five are feasible in preview; three remain in both constrained inputs.
+\begin{equation}
+ P001=\{\{C1,C2,C3\}\}:\quad J_0=2,\qquad [L,U]=[2,5].
+\end{equation}
+For this preview group, the two internal unknown edges can add at most
+1 and 2 under ASYNC hypotheses. It is not an approved architecture:
+uncertainty is preserved rather than silently converted to SYNC.
+
+\begin{table}[htbp]\centering\small
+\caption{The same three feasible partitions before and after the mode change}
+\begin{tabularx}{\textwidth}{L{1.3cm}YL{3.0cm}rr}
+\toprule ID & Groups & Before vector & \(J_{\rm before}\) & \(J_{\rm after}\)\\ \midrule
+P004 & \(\{C1\}\mid\{C2,C3\}\) & \((0,0,0,2,2)\) & 8 & 14\\
+P005 & \(\{C1\}\mid\{C2\}\mid\{C3\}\) & \((1,0,0,2,2)\) & 11 & 17\\
+P002 & \(\{C1,C2\}\mid\{C3\}\) & \((1,0,2,2,2)\) & 13 & 11\\
+\bottomrule\end{tabularx}\end{table}
+Each objective spans two Quanta, so spread is
+\((2-1)+(2-1)=2\). Two labelled groups each carry two objectives, so mix is
+also 2. No store is declared, hence \(f_D=0\). P004 keeps REL1 SYNC internal
+and REL2 ASYNC crossing:
+\begin{equation}
+ J_{\mathrm{before}}(P004)=3(0)+6(0)+1(0)+2(2)+2(2)=8.
+\end{equation}
+P005 cuts weight-1 SYNC and scores \(3+4+4=11\).
+P002 cuts that SYNC edge and retains weight-2 ASYNC internally:
+\begin{equation}
+ J_{\mathrm{before}}(P002)=3(1)+1(2)+2(2)+2(2)=13.
+\end{equation}
+P004 dominates the other two in the before input. Three distinct feasible
+choices can be shown, but only one is Pareto; dominated alternatives are
+labelled accordingly.
+
+After REL2 becomes SYNC, P004 cuts weight 2 while P002 retains that edge
+internally and cuts only REL1:
+\begin{align}
+ J_{\mathrm{after}}(P004)&=3(2)+2(2)+2(2)=14,\\
+ J_{\mathrm{after}}(P002)&=3(1)+2(2)+2(2)=11,\\
+ J_{\mathrm{after}}(P005)&=3(1+2)+2(2)+2(2)=17.
+\end{align}
+The leader changes P004\(\to\)P002 while every emitted partition satisfies
+C1 separate from C3. Before the change, grouping Data Lookup with Access
+Control avoids REL1 crossing. Afterwards the heavier C1--C2 synchronous
+dependency favours grouping Appointment Management with Access Control.
+This explains a declared-policy result, not an optimal design for a real clinic.
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[node distance=5mm and 13mm,
+b/.style={draw=accent,fill=pale,align=left,text width=6.4cm,inner sep=8pt,font=\small},
+a/.style={-{Stealth[length=2mm]},thick,draw=ink}]
+\node[b](before){\textbf{Before: P004, score 8}\\
+Q1: C1 Appointment Management\\Q2: C2 Access Control + C3 Data Lookup\\
+R3/R4 belong to both Quanta through C1/C3};
+\node[b,right=of before](after){\textbf{After: P002, score 11}\\
+Q1: C1 Appointment Management + C2 Access Control\\Q2: C3 Data Lookup\\
+R3/R4 still span both Quanta through C1/C3};
+\draw[a](before)--node[above,font=\scriptsize]{REL2}(after);
+\end{tikzpicture}
+\caption{Fixture output: the changed mode moves C2; characteristic scope
+still follows C1/C3. No new p95 measurement is involved.}
+\end{figure}
+
+\subsection{What the handoff experiment establishes}
+The experiment shows that component IDs from a DACN package can define the
+partition domain of the existing optimizer, that NFR scope follows components,
+and that a mode hypothesis can change vectors and the preferred partition.
+It admits neither unsupported REL3 nor a hard rule invented from R5.
+The manifest preserves source hashes and unresolved scope.
+
+It does not establish that a new LLM run would produce those components,
+that a human approved the trial inputs, that the UIs are integrated, or that
+clinic p95/local-residency requirements are met. Full mama-crm transfer has
+not run because of the 40-requirement schema limit. These are research-handoff
+limits, not requirements to build a production deployment.
+
+A unified interactive demo would next need a revision-aware package importer
+and review of missing modes, ISO scopes and policies. Semantic publication
+also needs independently constructed references and a frozen evaluation run.
+Neither should prevent presentation of the deterministic results already
+established.
+
+\section{Discussion and research limitations}
+\subsection{What has been demonstrated within the model}
+The report connects component discovery and partitioning at the model level
+with a checked fixture composition. The modules have different decision
+spaces; accepting the upstream package does not settle every downstream
+policy. The source--proposal--review--optimizer link is observable in the
+Quantum UI trial: pending evidence leaves input unchanged, while correction
+changes allocations, vectors and scores. C3 adds a numerical specification
+revision that changes the leader.
+
+Emitted solutions satisfy declared hard rules without secretly splitting a
+KEEP\_SHARED store or violating separation for a better score. This precise
+software property still depends on the adequacy of the supplied model.
+Characteristics may span Quanta when the source obligation spans components;
+the UI displays joint responsibility rather than forcing a one-to-one label.
+
+\subsection{Claims not yet supported}
+LLM claims and frames still contain errors, and guards cover only some
+structural/contextual conditions. No independent common reference supports
+semantic accuracy or generalization. Development cases used for prompt tuning
+are not a valid held-out experiment or ablation. One local model and a small
+run inventory cannot establish superiority over other models.
+
+The five axes and weights are modelling choices. Spread/mix are not measured
+functional cohesion, and crossing cost is not latency. G5 remains accepted:
+runtime business-system measurement/calibration is absent, and unsupported
+metrics stay UNSUPPORTED. Scope acceptance does not change NOT\_MEASURED.
+
+A partition alone also cannot prove safe transaction separation.
+Coordination avoidance depends on operations and invariants \cite{Bailis};
+commit protocols address another layer of correctness \cite{Commit}.
+The repository includes boundary/ownership records and a reference probe
+informed by outbox, idempotent consumer and SQLite transactions
+\cite{Outbox,Idempotent,SQLiteTransaction,SQLiteAtomic}. That probe executes
+synthetic APPLY\_EVENT across two loopback processes; it does not prove
+Ticket/Tutor invariants or eventual delivery. Extending it into production
+services is outside the agreed demonstration scope.
+
+\subsection{Next research steps}
+Semantic evaluation should construct references from source before annotators
+see model output, separate development and evaluation documents, and freeze
+prompt/model before inference. Review time, corrections and downstream
+effects can then accompany appropriately labelled semantic metrics.
+The source-only, lock-first protocol supports that future work but currently
+has no reference labels. It remains separate from the interactive demo.
+
+Objective research can examine weight sensitivity and agreement with reviewed
+domain decisions. Any future runtime model needs explicit measurement
+conditions and adapter calibration before structural proxies can be treated
+as empirical quality objectives. This does not require cloud hosting or
+authentication for the present tool.
+
+\section{Conclusion}
+The combined workflow assigns clear roles to its two implemented modules.
+DACN\_new constructs traceable initial components from operations, data,
+rules and mappings. EQCR + QAME transforms a catalogue and reviewed evidence
+into feasible partitions, cost vectors and explainable alternatives.
+Characteristics retain requirement-specific scope and follow components
+into their assigned Quanta.
+
+The essential handoff is more than JSON conversion: dependency differs from
+mode, logical data from store policy, an NFR from an ISO allocation, and
+revision acceptance from approval of every hypothesis. The proposed contract
+preserves these decisions and unresolved evidence. Clinic fixture composition
+demonstrates a leader change under a mode revision; it is not an application
+importer or a fresh end-to-end LLM run.
+
+Existing downstream evidence also explains an unchanged leader after a
+correction and a changed leader after a target revision. CI and prepared
+oracles support software behaviour within the model, while semantic accuracy
+and runtime quality need separate evidence. Completion applies to the agreed
+local demonstration and Quantum-decomposition research scope.
+
+\appendix
+\section{Formula-to-code correspondence}
+Paths refer to the pinned snapshots. The clinic harness is a research
+illustration rather than a production importer.
+{\small\begin{longtable}{L{4.5cm}L{10.4cm}}
+\toprule Content & Module/function\\ \midrule\endfirsthead
+\toprule Content & Module/function\\ \midrule\endhead
+DACN input/operations & \code{src/contracts/input.ts}, \code{workflows.ts}; step 2\\
+Component assignment & \code{src/steps/3-components/step.ts}, \code{rules.ts}, \code{src/contracts/glossary.ts}\\
+Mapping/quality & \code{src/steps/4-mapping/step.ts}, \code{src/contracts/characteristics.ts}; step 6\\
+Upstream metrics & \code{eval/stability-metrics.ts}: step1/step2 metrics, \code{randIndex}, \code{jaccard}, \code{modelMetrics}\\
+Clinic fixture composition & \code{docs/integrated-report/reproduce_clinic_bridge.py}\\
+Quantum input & \code{eqcr/quantum_tradeoff.py}: Architecture, Requirement, Interaction, DataStore\\
+Hard rules & \code{hard_constraints}, \code{HardConstraint.violated_by}\\
+Objective identity/scope & \code{component_profiles}, \code{merge_quality_requirement}, \code{characteristic_index}\\
+Costs/drivers & \code{_cost_drivers}, \code{_evaluate}, \code{explain_candidate}\\
+Pareto/ranking & \code{analyze}, \code{ranking_key}, \code{dominance_vector}\\
+Integer partition/costs & \code{eqcr/studio_cpsat.py}: \code{hard_blocks}, \code{partition_variables}, \code{compile_partition}\\
+UNKNOWN/minimax & \code{eqcr/studio_uncertainty.py}: \code{possible_modes}, \code{score_bounds}, \code{conservative_order}\\
+Conflict repair & \code{eqcr/studio_conflicts.py}, \code{studio_cpsat_repair.py}\\
+DIRECT/SENTENCE & \code{eqcr/studio_extraction.py}, \code{studio_sentence_extraction.py}\\
+Guard/review & \code{eqcr/studio_semantics.py}: review/proposal validation and application\\
+Profiles/targets & \code{eqcr/studio_scenarios.py}, \code{studio_quality_goals.py}, \code{studio_quality_search.py}\\
+View/checkpoint & \code{app.py}, \code{studio_views.py}, \code{studio_canvas/}, \code{studio_sessions.py}\\
+Evaluation protocol & \code{studio_evaluation_protocol.py}, \code{studio_evaluation_trace.py}\\
+\bottomrule\end{longtable}}
+Layout, input revisions and ranking preferences are separate. Moving a node
+does not change the graph. Related source changes invalidate evidence.
+The large backend assigns CP-prefixed IDs rather than pretending to use
+small-instance enumeration IDs.
+
+\section{Artifacts and reproduction}
+\begin{longtable}{L{3.2cm}L{11.7cm}}
+\toprule Group & Location and evidence reference\\ \midrule\endfirsthead
+\toprule Group & Location and evidence reference\\ \midrule\endhead
+Actual LLM R10 & \code{runs/quantum-studio/extractions/studio-extraction-27a21d47af5946dabab49d96d2cf7ae3/}\\
+Before review & \code{checkpoint-ca7994d55948402f85ed15093e7b816a}\\
+After correction & \code{checkpoint-bfb94996459b4a2b9dd3388a960ec4f1}\\
+Select B & \code{review-4f73eb8b5e4040b0a36f6806f8c70719}; note records PREPARED\_FIXTURE\\
+Added REQ-04 & \code{checkpoint-5c305b04d8ac48ebb6620ed16958a0ac}\\
+Audit UI/trace & \code{runs/quantum-studio/demo-research-validation/demo-scope-20261129-27a21d47/}\\
+Final target run & \code{runs/quantum-studio/quality-goals/quality-goals-e96180927ca34f69bdede37c4257dfc0/}\\
+Source-only C3 & \code{runs/quantum-studio/studies/studio-source-only-v2-sentence-20261129-c3/}; 40 blank rows; no inference\\
+Source ledger & \code{docs/research/STUDIO_SOURCE_LEDGER.md}\\
+Scope and demo audit & \code{docs/research/DEMO_RESEARCH_SCOPE.md}; \code{docs/demo/STUDIO_RESEARCH_DEMO_VALIDATION.md}\\
+\bottomrule
+\end{longtable}
+Raw runs and checkpoints remain local and are not distributed in Git.
+A repository recipient can reproduce fixtures and execute new inference,
+but a new response is not byte-for-byte recovery of an old response.
+The clinic harness requires a separate DACN checkout at \code{06c7a24}.
+Its manifest preserves seven source hashes and all three prepared inputs and
+results without a model call. The report README gives complete commands.
+
+Application checks and launch commands, from the workspace root, are:
+\begin{quote}\small\ttfamily
+.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m pytest -q\\
+.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m compileall -q app.py eqcr\\
+.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m streamlit run app.py --server.port 8501
+\end{quote}
+Target fixtures can be exercised with
+\code{scripts/check_studio_quality_goals.py --sizes=6,12 --time-limit=1 --repetitions=1}.
+That script reports timing and stale-to-review behaviour; it does not verify
+reviewer identity. Trial agent decisions retain PREPARED\_FIXTURE provenance.
+
+\section{Source audit}
+Groups S01--S24 follow the existing ledger; S15/S16/S20 contain multiple
+documents. Additional entries cover architectural quantum terminology,
+conflict explanation and the component integration. Standards, practitioner
+patterns, API documentation and research papers have different evidential roles.
+
+{\footnotesize\begin{longtable}{L{0.8cm}L{4.0cm}L{9.7cm}}
+\toprule ID & Source & Use and boundary\\ \midrule\endfirsthead
+\toprule ID & Source & Use and boundary\\ \midrule\endhead
+S01 & ISO/IEC 25010:2023 \cite{ISO25010} & Vocabulary and official edition/abstract; no claim of full-standard access or quality certification\\
+S02 & ATAM \cite{ATAM} & Trade-off/risk framing, not a complete reproduced assessment\\
+S03 & Architectural tactics \cite{Tactics} & Six-part scenarios; repository adapters are separately designed\\
+S04 & Constrained clustering \cite{Wagstaff} & Must-link/cannot-link semantics, not a copied clustering algorithm\\
+S05 & MUS enumeration \cite{MARCO} & Conflict/repair concepts; MARCO is not implemented\\
+S06 & Weighted partial MaxSAT \cite{WPM2} & Repair-cost context; WPM2 is not implemented\\
+S07 & Robust optimization \cite{Robust} & Uncertainty framing; no uncertainty budget or probability guarantee\\
+S08 & Many-objective optimization \cite{ManyObjective} & Multi-objective motivation; not the repository's five-cost formula\\
+S09 & Requirements smells \cite{Smells} & Review support; DOI metadata checked, not a new full-text replication\\
+S10 & TraceLLM \cite{TraceLLM} & Traceability/prompt context; task, data and metrics differ\\
+S11 & Multi-LLM elicitation \cite{Curto} & Evaluation context, not an implemented multi-model pipeline; online November 2026, journal volume 2027\\
+S12 & Test oracle survey \cite{Oracle} & Distinguishes fixture, specification and human oracles\\
+S13 & Coordination avoidance \cite{Bailis} & Operations/invariants; no business invariant or I-confluence proof\\
+S14 & Transaction commit \cite{Commit} & Coordination context; no implementation of 2PC/Paxos Commit/Saga\\
+S15 & Outbox/consumer \cite{Outbox,Idempotent} & Practitioner patterns for the reference probe, not deployment validation\\
+S16 & SQLite \cite{SQLiteTransaction,SQLiteAtomic} & Local transaction basis; no distributed-storage or power-loss result\\
+S17 & EARS \cite{EARS} & Clause structure; no separately evaluated EARS parser\\
+S18 & NFR classification \cite{NFRClassification} & Distinguishes detection/classification; no transferred accuracy\\
+S19 & CP-SAT-LP \cite{CPSAT} & Two-page invited solver paper; partition encoding is repository work\\
+S20 & OR-Tools v9.15 \cite{ORToolsStatus,ORToolsModel,ORToolsChannel} & API/channeling/status, not global Pareto enumeration\\
+S21 & LLM study guidelines \cite{LLMGuidelines} & Reporting and limits; arXiv v8, 18 September 2026\\
+S22 & Ollama structured outputs \cite{OllamaStructured} & Schema mechanism, not semantic correctness\\
+S23 & GCD \cite{GCD} & Structure versus NLP quality; not independently reproduced\\
+S24 & Reference objectives \cite{ReferenceObjectives} & Official metadata/summary checked; no full-text ASF replication claim\\
+Extra & QuickXplain \cite{QuickXplain} & Explanation approach, not the implemented repair algorithm\\
+Extra & Architectural quantum \cite{ArchitectureQuantum} & Terminology/practical context, not independent-deployment proof\\
+I01 & DACN source \cite{DACNRepo} & Pinned code, gold, README and CI; author-reported judge scores identified separately\\
+I02 & DACN report \cite{DACNReport} & Initial-component design in Sections 4.2--4.3; later stages not claimed implemented\\
+I03 & ADR 0001 \cite{DACNADR1} & Prompt boundary criteria, not a solver or new semantic result\\
+I04 & ADR 0003 \cite{DACNADR3} & Assumed versus BA answers; silence is not approval\\
+I05 & UML 2.5.1 \cite{UML251} & Official dependency semantics 7.7.3 and components 11.6; no inferred mode\\
+I06 & Earlier Quantum report \cite{PriorQuantumReport} & Downstream formulas/results retained; earlier files preserved\\
+\bottomrule\end{longtable}}
+
+\clearpage
+\sloppy
+\linespread{1.0}\selectfont
+\footnotesize
+\setlength{\bibitemsep}{2pt}
+\printbibliography[heading=bibintoc,title={References}]
+\end{document}
