@@ -1,0 +1,374 @@
+<div align="center">
+
+# Component Model Studio
+
+**From structured business-analyst requirements to a reviewed UML component diagram — with every component traced back to the requirement it comes from.**
+
+[![CI](https://github.com/XuanSang2005/DACN_new/actions/workflows/ci.yml/badge.svg)](https://github.com/XuanSang2005/DACN_new/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1f4fe0.svg)](LICENSE)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6?logo=typescript&logoColor=white)
+![Node](https://img.shields.io/badge/node-%E2%89%A524-339933?logo=node.js&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-runs-4169e1?logo=postgresql&logoColor=white)
+
+<img src="docs/images/result.png" alt="The result screen: an initial component diagram with open BA questions pinned to the components they affect, and the review panel" width="900">
+
+</div>
+
+Component Model Studio is the implementation of a capstone project at Ho Chi Minh City University of Technology
+(HCMUT): *An Automated Platform for Generating UML Component and Deployment Diagrams from Business Analyst
+Requirements*. It takes a BA's requirements as structured JSON, asks the BA what is missing, and builds an
+**initial logical component model** step by step with an LLM — then renders it with PlantUML for a human to review.
+
+The LLM only proposes. Code assigns every ID, checks every reference, derives every reverse relation and coverage
+number, and labels each record `explicit`, `inferred` or `unknown`. Nothing the BA did not say is presented as a
+fact, and nothing is decided without the reviewer.
+
+> **Status.** Stages 4.2 (requirement analysis and clarification) and 4.3 (initial component model) of the design
+> are implemented end to end. Stages 4.4–4.8 — knowledge-based refinement through to the deployment diagram — are
+> planned and shown as locked in the UI.
+
+## Contents
+
+- [Highlights](#highlights)
+- [How it works](#how-it-works)
+- [Quick start](#quick-start)
+- [Evaluation](#evaluation)
+- [Project structure](#project-structure)
+- [Developer guide](#developer-guide)
+- [Scope and limitations](#scope-and-limitations)
+- [Contributing](#contributing) · [License](#license) · [Acknowledgements](#acknowledgements)
+
+## Highlights
+
+- **Traceable by construction.** Every component, responsibility and dependency carries its source requirements, or
+  is labelled `inferred` / `unknown`. Coverage of requirements and acceptance criteria is computed, not claimed.
+- **Clarification first.** Step 1 finds gaps and conflicts and asks the BA, with three answer options and a
+  recommended one per question. If the BA skips a question, the pipeline goes on with the recommended option as a
+  flagged *assumption*: records that rest on it are `unknown`, and the question stays open on the diagram
+  ([ADR 0003](docs/adr/0003-question-options-and-assumed-answers.md)).
+- **Small, checked LLM calls.** Each step makes a few small structured-output calls (strict JSON Schema generated
+  from Zod). Bad records are isolated with a finding; the rest of the response is kept.
+- **Patch, don't regenerate.** Restructuring proposes patch operations (split, merge, move, update) on the current
+  model; at most two passes of restructure → re-analysis, each stored as an immutable revision.
+- **Review per revision.** Accept or reject a revision with a comment; earlier revisions are never overwritten.
+- **Reproducible.** Runs replay cached LLM responses by default, so the same input and answers give the same model;
+  `--fresh` calls the LLM again. Every request, raw response and finding is stored with the run.
+- **Accounts.** Sign up with email and password or with GitHub; each user sees only their own cases and runs,
+  and the three shipped cases are shared examples ([ADR 0004](docs/adr/0004-accounts-and-per-user-data.md)).
+- **Measured.** `pnpm eval:stability` reports coverage, unsupported edges, label shares, grouping stability across
+  runs and cost from the stored runs, without calling the LLM.
+
+<p align="center">
+  <img src="docs/images/clarify.png" alt="The clarification screen: questions for the BA with three options and a recommended one" width="49%">
+  <img src="docs/images/history.png" alt="The run history screen: every run of a case with its state, result, open questions and cost" width="49%">
+</p>
+
+## How it works
+
+```mermaid
+flowchart LR
+  IN[/"BA requirements<br/>(JSON)"/] --> S0[0 · Validate input]
+  S0 --> S1[1 · Clarify]
+  S1 -->|questions| BA((BA))
+  BA -->|answers, or recommended<br/>option as assumption| S2[2 · Operations<br/>& workflows]
+  S2 --> S3[3 · Components]
+  S3 --> S4[4 · Mapping]
+  S4 --> S5[5 · Interactions]
+  S5 --> S6[6 · Characteristics]
+  S6 --> S7[7 · Restructure]
+  S7 -->|"new revision<br/>(≤ 2 passes)"| S5
+  S7 --> S8[8 · Render<br/>PlantUML → SVG]
+  S8 --> S9[9 · Review<br/>accept / reject]
+```
+
+| Step | What it does | LLM | Report |
+|---|---|:---:|---|
+| `0-input` | Validates the requirements JSON (schema and program checks) | – | 3.2 |
+| `1-clarify` | Finds gaps and conflicts; one question per decision, three options, one recommended | ✓ | 4.2 |
+| `2-workflows` | Business operations (actors, data read/written, rules) and light workflows | ✓ | 4.3.2 |
+| `3-components` | Groups operations into initial logical components; states responsibilities | ✓ | 4.3.2 |
+| `4-mapping` | Maps every requirement and acceptance criterion to components | ✓ | 4.3.3 |
+| `5-interactions` | Dependencies between components and scenario walkthroughs | ✓ | 4.3.4 |
+| `6-characteristics` | Quality needs per operation; boundary proposals only when needs differ | ✓ | 4.3.5 |
+| `7-restructure` | Patch operations on the model; loops back to 5–6 at most twice | ✓ | 4.3.5 |
+| `8-render` | Model → PlantUML → SVG; checks the drawing against the model | – | 4.3.6 |
+| `9-review` | Accept / reject a revision with a comment, appended per revision | – | 4.3.6 |
+
+Every LLM step follows the same contract: **prompt → strict JSON Schema call → normalize → validate per record →
+code assigns IDs**. Checks come in three layers with three consequences:
+
+| Layer | Checks | On violation |
+|---|---|---|
+| Shape | Parses, right types, required fields | Prevented by structured output with a shallow schema |
+| Reference | IDs point at things that exist | The LLM picks IDs from a per-call `enum`; a stray reference is dropped with a finding |
+| Meaning | Missing mapping, unsupported edge, duplicate responsibility | Never blocks — a finding with a severity, attached to the record |
+
+## Quick start
+
+**Prerequisites:** Node.js ≥ 24, pnpm 10, PostgreSQL ≥ 14, Java 17+ (for PlantUML), and optionally Graphviz.
+
+```bash
+git clone https://github.com/XuanSang2005/DACN_new.git && cd DACN_new
+pnpm install
+cp .env.example .env          # set LLM_BASE_URL, LLM_API_KEY, LLM_MODEL (any OpenAI-compatible endpoint)
+curl -fsSL -o tools/plantuml.jar \
+  https://repo1.maven.org/maven2/net/sourceforge/plantuml/plantuml/1.2026.10/plantuml-1.2026.10.jar
+pnpm db init                  # creates the database in DATABASE_URL and its tables
+pnpm ui                       # builds the UI and serves it with the API at http://127.0.0.1:8787
+```
+
+Open the address, create an account on the sign-up page and start a run on one of the example cases.
+
+<p align="center"><img src="docs/images/landing.png" alt="The landing page drawn as an engineering sheet: the biking2 component model across a framed drawing, the headline Requirements in, Architecture out as a section line, and a title block with Drawn LLM, Checked Code, Approved You and the sign-up button" width="800"></p>
+
+<details>
+<summary><b>Optional: sign in with GitHub</b></summary>
+
+Register an OAuth App at <https://github.com/settings/developers> with the callback URL
+`http://127.0.0.1:8787/api/auth/github/callback` (or `<APP_URL>/api/auth/github/callback` when the app is served
+elsewhere), then set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` and, if needed, `APP_URL` in `.env`. The
+"Continue with GitHub" button appears once both are set.
+
+</details>
+
+<details>
+<summary><b>Runs made before accounts existed</b></summary>
+
+Runs stored before accounts were added, and runs started with `pnpm run-case` from the command line, have no owner
+and are visible to nobody. Give them to your account once:
+
+```bash
+pnpm user claim you@example.org
+```
+
+</details>
+
+Or run a case from the command line:
+
+```bash
+pnpm run-case clinic                       # steps 0–8; replays cached LLM responses when it can
+pnpm run-case biking2 --fresh              # call the LLM again for every step
+pnpm run-case clinic --phase clarify       # steps 0–1 only, then answer in the UI
+```
+
+Three cases ship with the repo: `clinic` (5 requirements, Vietnamese, hand-written gold fixtures for every step),
+`mama-crm` (51 requirements) and `biking2` (34 requirements), both converted from the public
+[arc42 examples](https://github.com/arc42/examples.arc42.org-site) with their reference architectures for comparison.
+
+> **Graphviz** (`brew install graphviz`) gives step 8 the `dot` layout. Without it step 8 falls back to `smetana`
+> and records the finding `STEP8-LAYOUT-FALLBACK`. `pnpm test` needs neither a database nor an LLM.
+
+## Evaluation
+
+The [integrated evaluation](docs/integrated-evaluation.md) runs Clinic through the Component → Quantum →
+Style handoffs and captures the records and ablations for subsequent cases.
+
+A benchmark on `biking2` — a case none of the prompts were tuned on — compared three runs of the previous version
+with three runs of the current one. The BA answered nothing, so every model rests partly on assumptions. Two
+independent LLM judges graded the six final models blind, against the requirements and the published reference
+architecture.
+
+| | Previous | Current |
+|---|:---:|:---:|
+| Blind quality score (0–10, mean of two judges) | 5.4 | **7.8** |
+| Responsibilities citing a source that does not support them | 8 · 8 · 12 | **0 · 0 · 0** |
+| Unsupported statements not marked `unknown` | 11–15 | **2–5** |
+| Recommended options that invent numbers or scope | 2 · 2 · 5 | **1 · 0 · 0** |
+| Grouping of functional requirements into components, agreement across runs (Jaccard) | 0.67 | **1.00** |
+| Dependencies without a source requirement | 0–17 % | **0 %** |
+
+Reproduce the numbers from stored runs (no LLM calls):
+
+```bash
+pnpm eval:stability biking2 --runs <run-a>,<run-b>,<run-c>
+```
+
+It writes a Markdown report and `out/eval/stability/<timestamp>-<case>/summary.json`, and counts only runs that
+called the LLM fresh, so replayed runs cannot inflate stability.
+
+## Project structure
+
+```text
+src/          Pipeline and API (Node, TypeScript)
+  contracts/    Shared types (Zod): input, operation, component, relationship, mapping, finding, patch
+  core/         Pure code: ID assignment, reference checks, patch application, dependency-graph analysis
+  llm/          Everything that touches the provider: client, structured call, retry, log, cache
+  steps/        One folder per pipeline step, each with the same set of files
+  pipeline/     The only place that knows the order of the steps; the 7 → 5–6 loop; answers and assumptions
+  store/        Where runs and accounts live: RunStore and UserStore on PostgreSQL, and in memory for tests
+  server/       HTTP API for the UI (Hono): accounts and sessions, per-user access, run-case in a child process
+  cli/          Entry points: run-case, render, db, user
+web/          UI (Vite + React + Tailwind CSS v4), one folder per screen
+cases/        Inputs, gold fixtures and reference models per case
+eval/         Measurement scripts
+docs/         report.pdf (the design) and adr/ (architecture decisions, one page each)
+tools/        plantuml.jar (downloaded, not committed)
+```
+
+Import direction is enforced by convention and review:
+
+```text
+contracts ← core ← llm ← steps ← pipeline ← server, cli
+                              store ←──────┘
+```
+
+Steps never import each other or the store; only `pipeline/` imports steps. `web/` talks to `server/` over HTTP
+only; inside `web/src`, screens never import each other (shared parts live in `records/`, `layout/` or `ui/`).
+
+## Developer guide
+
+<details>
+<summary><b>The files of a step</b></summary>
+
+| File | Single responsibility |
+|---|---|
+| `contract.ts` | The schema the LLM must return (small, flat) and the output schema after code adds IDs |
+| `prompt.ts` | Builds the messages from the input. Text only, no checks |
+| `normalize.ts` | Tolerant fixes before validation: case, whitespace, defaults |
+| `rules.ts` | Reference and meaning checks that produce findings. Every rule has an ID `STEP<n>-...` |
+| `step.ts` | Pure function `(input) → { output, findings }` wiring the files above |
+| `step.test.ts` | Tests without the LLM, on `cases/*/gold` |
+| `step.live.test.ts` | Calls the real LLM for this step only, with the previous step's gold as input |
+
+Steps without an LLM (0, 8, 9) have no `prompt.ts` or `normalize.ts`. `8-render` uses `contracts/model.ts` and adds
+`generate.ts` (model → PlantUML, pure) and `render.ts` (the only file that shells out to `plantuml.jar`).
+
+</details>
+
+<details>
+<summary><b>What a run leaves behind</b></summary>
+
+Runs are stored in PostgreSQL ([ADR 0002](docs/adr/0002-runs-in-postgresql.md)): table `runs` (one row per run with
+its `summary` and `owner_id`) and table `artefacts` (one row per file, keyed by case, run and path). Accounts live in
+`users`, `sessions` and `case_owners` ([ADR 0004](docs/adr/0004-accounts-and-per-user-data.md)). A step only writes files into
+the directory it is given; the pipeline stores them after every step under the same path.
+
+```text
+<run>
+  2-workflows/
+    input.json           what the step received
+    request.json         the prompt and schema sent
+    raw.json             what the LLM returned, verbatim (earlier attempts kept as raw.attempt-<n>.json)
+    attempts.jsonl       one line per HTTP call: status, ms, tokens, error (LLM-... rule ID)
+    normalized.json      after normalize
+    output.json          records with IDs
+    findings.json        violations by rule ID
+  model.json             final component model, with openQuestions (and assumedAnswer where one was used)
+  diagram.puml, diagram.svg
+  answers.json           answers the BA picked or typed in the UI
+  9-review/reviews.json  accept/reject decisions, append-only
+```
+
+- **Read a step's artefacts in the order above — the first wrong one tells you where to fix.**
+- Steps 5–7 run in a loop, so each pass lives under `<step>/rev-<n>/`. Steps that call the LLM several times use one
+  sub-folder per call (`2-workflows/operations-1/`, …).
+- From the UI a run has two phases with the same run ID: `clarify` (steps 0–1, then wait for answers) and `build`
+  (steps 0 and 2–8 with those answers).
+- Open an artefact at `/api/cases/<case>/runs/<run>/files/<path>`, or with
+  `psql dacn -Atc "select json from artefacts where run_id='<run>' and path='2-workflows/output.json'"`.
+
+</details>
+
+<details>
+<summary><b>Where to fix what</b></summary>
+
+| You see | First wrong artefact | Fix in |
+|---|---|---|
+| A valid input is rejected, or the reverse | (no run yet) | `steps/0-input/rules.ts` |
+| The LLM returns missing or wrong content | `raw.json` | `steps/<n>/prompt.ts`; if it repeats, fewer fields in `contract.ts` |
+| The LLM got it right but a record was dropped | `normalized.json` | `steps/<n>/normalize.ts` |
+| A finding is wrong or missing | `findings.json` | `steps/<n>/rules.ts`, by rule ID |
+| Duplicate IDs, wrong references | `output.json` | `core/` |
+| A patch applied wrongly | `model.json` | `core/` |
+| Model right, PlantUML wrong | `diagram.puml` | `steps/8-render/generate.ts` |
+| PlantUML right, SVG wrong | `diagram.svg` | `steps/8-render/render.ts` |
+| Steps in the wrong order or phase | `runs.summary` | `pipeline/run.ts`; the loop: `pipeline/refine.ts` |
+| Timeouts, retries, provider errors | `request.json`, `attempts.jsonl` | `llm/` |
+| Missing options, or the wrong question assumed | `1-clarify/output.json`, then `model.json` | `steps/1-clarify/`; which questions are assumed: `pipeline/answers.ts` |
+| Review blocked or recorded wrongly | `9-review/<time>/findings.json` | `steps/9-review/rules.ts` |
+| A step ran but its artefacts are not in the database | table `artefacts` | `store/scratch.ts`, then `store/pg-run-store.ts` |
+| Run history missing or wrong columns | `/api/cases/<case>/history` | `server/run-view.ts`, then `web/src/screens/history/` |
+| Sign-in, sign-up or session answers 401 / 403 / 429 unexpectedly | the `/api/auth/...` response | `server/auth-routes.ts`, `server/guard.ts` (session, CSRF), `server/session.ts`, `server/rate-limit.ts` |
+| GitHub sign-in fails | redirect to `#/login?error=github`, server log | `server/github.ts` |
+| A user sees another user's case or run, or not their own | `/api/cases`, `case_owners`, `runs.owner_id` | `server/app.ts`, `store/pg-run-store.ts`, `store/pg-user-store.ts` |
+| A screen shows something wrong | the `/api/...` response in the Network tab | wrong response: `server/`; right response: `web/src/screens/<screen>/` |
+
+Rule IDs starting with `STEP<n>-` lead to exactly one `steps/<n>-*/rules.ts`. Rule IDs starting with `LLM-` come
+from the wrapper (`src/llm/rules.ts`): `LLM-BUDGET`, `LLM-HTTP-ERROR` (429 and 5xx are retried; 429 waits 20 s, then
+40 s), `LLM-NETWORK-ERROR`, `LLM-BAD-RESPONSE`, `LLM-TIMEOUT`, `LLM-NOT-JSON`, `LLM-NOT-OBJECT`, `LLM-TRUNCATED`,
+`LLM-DUPLICATE-KEY`, `LLM-FENCED-JSON`.
+
+</details>
+
+<details>
+<summary><b>Case files</b></summary>
+
+| File | What it is |
+|---|---|
+| `input.json` | Structured BA requirements. Never edited by hand once it exists |
+| `answers.json` | Questions the BA has answered: `{ note, answers: [{ question, requirementIds, answer }] }` |
+| `source.json` | Origin and conversion rules, for a case taken from elsewhere |
+| `gold/<step>.json` | Hand-written expected output of that step (`{ note, output }`); the input of the next step's tests |
+| `gold/<step>.expect.json` | What the live test of that step checks |
+| `gold/1-clarify.json` | Expectations for step 1, not a sample output: `mustRaise`, `alreadyInInput`, `thresholds` |
+| `gold/model.json` | Hand-written component model: the expected output of steps 3–7 and the input of step 8 |
+| `reference/` | A model converted from an external source, same contract as gold — for comparison, not an answer |
+
+`cases/mama-crm/gold/2…6-*.json` are recorded real outputs, used only as inputs for the next step's tests.
+
+</details>
+
+### Commands
+
+```bash
+pnpm test             # unit and integration tests; no LLM, no database
+pnpm test:live        # *.live.test.ts only; calls the real LLM (needs .env); artefacts in out/live/
+pnpm typecheck
+pnpm ui               # build web/ and serve UI + API at http://127.0.0.1:8787
+pnpm server           # API only; for UI development also run `pnpm web` (Vite on :5173, proxies /api)
+pnpm db init          # create the database of DATABASE_URL (default postgres://localhost:5432/dacn) and its tables
+pnpm user add <email> [--name <name>] [--password-stdin]   # create an account from the command line
+pnpm user list
+pnpm user claim <email>                                     # give every run without an owner to this account
+pnpm run-case <case> [--fresh] [--phase all|clarify|build] [--run <id>] [--answers <file>]
+pnpm render <case> [gold|reference]   # step 8 only, on cases/<case>/<gold|reference>/model.json
+pnpm eval:stability <case> [--runs a,b] [--last N] [--model name]
+```
+
+**LLM provider.** Any OpenAI-compatible chat-completions endpoint with strict `json_schema` response format works;
+the project was developed with Kimi K3 and Claude Opus 5.5. Successful responses are cached in `.cache/llm/` under a
+hash of model, messages, schema, parameters and sample. Requests send no `temperature`, `top_p` or `seed`: the Claude
+endpoint rejects the first two and ignores the third (measured 2026-11-29, noted in `src/llm/config.ts`), so cache
+replay is how a run is made repeatable.
+
+## Scope and limitations
+
+- Implemented: report stages 4.2–4.3, from requirements to a reviewed initial component diagram. Knowledge
+  retrieval (4.4), quantum analysis (4.5), architectural style, integration and the deployment diagram are not.
+- Clarification blocks downstream work by batch of questions rather than by scope; resume works per step, not per
+  record; review accepts or rejects a whole revision with a comment rather than conditionally.
+- LLM judgement on ambiguous items varies between runs; results are reported with their stability, and the platform
+  is a decision-support tool: a person reviews every model.
+- The arc42-derived cases describe public systems an LLM may have seen during training; their reference
+  architectures are comparison points, not ground truth.
+
+## Contributing
+
+Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) for the setup, the conventions that keep a
+step's failure in one folder, and how to propose a change to a prompt or contract.
+
+## License
+
+The code is released under the [MIT License](LICENSE).
+
+The `mama-crm` and `biking2` case data are derived from the [arc42 examples](https://github.com/arc42/examples.arc42.org-site)
+(Gernot Starke and contributors) and remain under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/);
+their origin and conversion rules are recorded in each case's `source.json`. PlantUML is downloaded separately and
+keeps its own license.
+
+## Acknowledgements
+
+- Ho Chi Minh City University of Technology (HCMUT), where this work was carried out as a capstone project; the
+  design is in [`docs/report.pdf`](docs/report.pdf).
+- [arc42](https://arc42.org) and the authors of its examples, for the public systems behind two of the cases.
+- [PlantUML](https://plantuml.com) and [Graphviz](https://graphviz.org) for rendering.
